@@ -1,0 +1,11 @@
+# ADR 0001: Key decisions (2 Dec 2026)
+
+| Decision | Reason |
+|---|---|
+| Hybrid Astro site (static pages + a few server routes) | Fast on mobile data and search-friendly; server only for form, booking, staff area |
+| No online payments | Prices are only set after a human conversation; deposits handled by the team |
+| n8n for all automations | Alerts, AI drafts, reminders and daily summary without custom job code |
+| Staff login at /staff only | Enquiries contain personal data (NDPA); visitors never log in |
+| Flower rendered in Blender | Real bloom states and realistic petals; code drawing looked illustrated |
+| Charcoal #26272C used sparingly | Pure graphite can be hard to read on cheap/bright screens |
+| Red palette (rose #B4233A, garnet #8E1B2E, petal #F2B8BF) replaces blush | User chose red; a deep red rose flower ties the site together; all text pairs pass WCAG AA |

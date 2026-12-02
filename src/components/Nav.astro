@@ -1,0 +1,47 @@
+---
+import Logo from './Logo.astro';
+import { site } from '../data/site';
+---
+<header id="site-nav" class="fixed inset-x-0 top-0 z-40 text-pearl on-dark transition-colors duration-500">
+  <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 rounded bg-pearl px-4 py-2 text-charcoal">Skip to content</a>
+  <nav class="mx-auto flex max-w-[1200px] items-center justify-between px-5 py-4 md:px-8" aria-label="Main">
+    <Logo />
+    <ul class="hidden items-center gap-8 text-[.92rem] md:flex">
+      {site.nav.map((n) => <li><a class="nav-link" href={n.href}>{n.label}</a></li>)}
+    </ul>
+    <div class="flex items-center gap-2">
+      <a href="/contact" class="btn-primary !min-h-[42px] !px-5 text-[.9rem]">Plan your event</a>
+      <button id="menu-btn" class="grid h-11 w-11 place-items-center md:hidden" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18" /></svg>
+      </button>
+    </div>
+  </nav>
+  <div id="mobile-menu" hidden class="bg-charcoal px-6 pb-8 pt-2 text-pearl md:hidden">
+    <ul class="font-serif text-[1.8rem]">
+      {site.nav.map((n) => <li><a class="block py-2" href={n.href}>{n.label}</a></li>)}
+    </ul>
+  </div>
+</header>
+<script>
+  const nav = document.getElementById('site-nav')!;
+  const btn = document.getElementById('menu-btn')!;
+  const menu = document.getElementById('mobile-menu')!;
+  const onScroll = () => {
+    const solid = window.scrollY > 40;
+    nav.classList.toggle('is-solid', solid);
+    nav.classList.toggle('on-dark', !solid);
+  };
+  onScroll();
+  addEventListener('scroll', onScroll, { passive: true });
+  btn.addEventListener('click', () => {
+    const open = btn.getAttribute('aria-expanded') === 'true';
+    btn.setAttribute('aria-expanded', String(!open));
+    btn.setAttribute('aria-label', open ? 'Open menu' : 'Close menu');
+    menu.hidden = open;
+  });
+</script>
+<style>
+  .is-solid { background: rgb(247 243 238 / .95); color: var(--color-charcoal); backdrop-filter: blur(8px); box-shadow: 0 1px 0 rgb(38 39 44 / .08); }
+  .nav-link { padding-bottom: 2px; background: linear-gradient(currentColor, currentColor) left bottom / 0 1px no-repeat; transition: background-size .5s var(--ease-bloom); }
+  .nav-link:hover { background-size: 100% 1px; }
+</style>

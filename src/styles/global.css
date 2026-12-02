@@ -1,0 +1,47 @@
+@import "tailwindcss";
+@import "@fontsource/cormorant/400.css";
+@import "@fontsource/cormorant/500.css";
+@import "@fontsource/cormorant/400-italic.css";
+@import "@fontsource/jost/400.css";
+@import "@fontsource/jost/500.css";
+
+@theme {
+  --color-rose: #B4233A;
+  --color-garnet: #8E1B2E;
+  --color-petal: #F2B8BF;
+  --color-champagne: #CDB08A;
+  --color-charcoal: #26272C;
+  --color-pearl: #F7F3EE;
+  --color-linen: #EFE8E1;
+  --color-muted: #5E595D;
+  --color-mist: #C9C2C5;
+  --font-serif: "Cormorant", Georgia, serif;
+  --font-sans: "Jost", system-ui, sans-serif;
+  --ease-bloom: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html { font-size: 112.5%; scroll-behavior: smooth; }
+  @media (max-width: 640px) { html { font-size: 118.75%; } }
+  body { @apply bg-pearl text-charcoal font-sans antialiased; line-height: 1.6; }
+  h1, h2, h3 { @apply font-serif; font-weight: 400; line-height: 1.08; }
+  :focus-visible { outline: 2px solid var(--color-rose); outline-offset: 3px; }
+  .on-dark :focus-visible { outline-color: var(--color-petal); }
+}
+
+@layer components {
+  .label { @apply font-sans uppercase; font-size: .72rem; font-weight: 500; letter-spacing: .22em; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-6 font-medium transition-colors duration-300; min-height: 48px; }
+  .btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-full px-6 font-medium transition-colors duration-300 bg-rose text-pearl hover:bg-garnet; min-height: 48px; }
+  .btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-full px-6 font-medium transition-colors duration-300 border border-current hover:bg-charcoal hover:text-pearl; min-height: 48px; }
+  .on-dark .btn-ghost { @apply hover:bg-pearl hover:text-charcoal; }
+  .link-line { background: linear-gradient(currentColor,currentColor) left bottom / 100% 1px no-repeat; transition: background-size .5s var(--ease-bloom); }
+  .link-line:hover { background-size: 0 1px; background-position: right bottom; }
+  .reveal { opacity: 0; transform: translateY(24px); transition: opacity 1s var(--ease-bloom), transform 1s var(--ease-bloom); }
+  .reveal.is-in { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  .reveal { opacity: 1; transform: none; }
+}

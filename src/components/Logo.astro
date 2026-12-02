@@ -1,0 +1,8 @@
+---
+interface Props { class?: string }
+const { class: cls = '' } = Astro.props;
+---
+<a href="/" class={`inline-flex items-baseline gap-2 leading-none ${cls}`} aria-label="Blooming Events, home">
+  <span class="font-serif italic text-[1.7rem]">Blooming</span>
+  <span class="label !text-[.62rem]">Events</span>
+</a>
