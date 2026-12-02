@@ -1,8 +1,9 @@
 // Homepage content. Event stories are samples until the client sends real ones.
-export type AlbumPage = { title: string; caption: string; video: string; poster: string };
+export type AlbumPage = { title: string; text: string; video: string; poster: string };
 export type Collection = { slug: string; name: string; line: string; pages: AlbumPage[] };
 
-// Albums open from the rose's petals. Pages hold real footage only; empty albums say so honestly.
+// Each spread: the left page tells the story, the right page plays the film. Three spreads at most.
+// Albums without real footage yet stay empty and say so honestly.
 export const collections: Collection[] = [
   { slug: 'weddings', name: 'Weddings', line: 'Vows, colour and every detail in place', pages: [] },
   { slug: 'birthdays', name: 'Birthdays', line: 'Milestones styled to feel like you', pages: [] },
@@ -13,14 +14,20 @@ export const collections: Collection[] = [
     line: 'Celebrating a life with grace and warmth',
     pages: [
       {
-        title: 'The tribute walk',
-        caption: 'Portraits, framed tributes and a garden arch welcomed family and friends as they arrived.',
-        video: '/media/tributes/tribute-walk.mp4',
-        poster: '/media/tributes/tribute-walk.jpg',
+        title: 'A life, beautifully remembered',
+        text: 'When you say goodbye to someone you love, every detail should feel like them. Blooming Events quietly takes care of the planning, so your family can be present for one another.',
+        video: '/media/tributes/walk-arrival.mp4',
+        poster: '/media/tributes/walk-arrival.jpg',
       },
       {
-        title: 'The reception',
-        caption: 'A teal and white ceiling of florals and crystals over gold-legged tables and candelabras.',
+        title: 'Their story, told with care',
+        text: 'Portraits, tribute walls and keepsake displays let every guest pause and remember. We design each one around the photographs and words your family chooses.',
+        video: '/media/tributes/walk-tributes.mp4',
+        poster: '/media/tributes/walk-tributes.jpg',
+      },
+      {
+        title: 'A gathering that feels like home',
+        text: 'From the ceiling to the last place setting, we create a calm, beautiful space for family and friends to celebrate a life well lived. Whenever you are ready, we are ready to help.',
         video: '/media/tributes/reception.mp4',
         poster: '/media/tributes/reception.jpg',
       },

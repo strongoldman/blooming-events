@@ -15,7 +15,7 @@ from bpy_extras.object_utils import world_to_camera_view
 
 REPO = r"C:\Users\micha\blooming flower"
 W, H = 1.5, 2.0
-BOARD, HALF, INSET = 0.05, 0.15, 0.035
+BOARD, HALF, INSET = 0.05, 0.15, 0.06
 ZC = BOARD + 2 * HALF + BOARD                    # top of the closed front cover
 INTRO_END = 40
 RETRACT = (42, 52)
@@ -71,7 +71,7 @@ def leather():
     out, b = N("ShaderNodeOutputMaterial"), N("ShaderNodeBsdfPrincipled")
     tc = N("ShaderNodeTexCoord")
     noise = N("ShaderNodeTexNoise"); noise.inputs["Scale"].default_value = 5; noise.inputs["Detail"].default_value = 10
-    vor = N("ShaderNodeTexVoronoi"); vor.feature = "DISTANCE_TO_EDGE"; vor.inputs["Scale"].default_value = 55
+    vor = N("ShaderNodeTexVoronoi"); vor.feature = "DISTANCE_TO_EDGE"; vor.inputs["Scale"].default_value = 160; vor.inputs["Randomness"].default_value = 0.9
     big = N("ShaderNodeTexNoise"); big.inputs["Scale"].default_value = 1.2
     for t in (noise, vor, big):
         L(tc.outputs["Object"], t.inputs["Vector"])
@@ -106,7 +106,7 @@ def leather():
     L(M("MULTIPLY", M("SUBTRACT", 1.0, crease.outputs["Result"]), 0.45), cmix.inputs["Factor"])
     L(worn.outputs["Result"], cmix.inputs["A"]); cmix.inputs["B"].default_value = lin("#1A0507")
     L(cmix.outputs["Result"], b.inputs["Base Color"])
-    bump = N("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.45; bump.inputs["Distance"].default_value = 0.004
+    bump = N("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.22; bump.inputs["Distance"].default_value = 0.002
     L(M("ADD", noise.outputs["Fac"], vor.outputs["Distance"]), bump.inputs["Height"]); L(bump.outputs["Normal"], b.inputs["Normal"])
     rough = N("ShaderNodeMapRange"); rough.inputs["To Min"].default_value = 0.35; rough.inputs["To Max"].default_value = 0.75
     L(M("ADD", noise.outputs["Fac"], M("MULTIPLY", wear, 0.5)), rough.inputs["Value"]); L(rough.outputs["Result"], b.inputs["Roughness"])
@@ -144,8 +144,8 @@ def paper():
         a = N("ShaderNodeMath"); a.operation = "SUBTRACT"; a.inputs[1].default_value = 0.5; L(sep.outputs[ch], a.inputs[0])
         ab = N("ShaderNodeMath"); ab.operation = "ABSOLUTE"; L(a.outputs[0], ab.inputs[0]); return ab.outputs[0]
     mx = N("ShaderNodeMath"); mx.operation = "MAXIMUM"; L(d("X"), mx.inputs[0]); L(d("Y"), mx.inputs[1])
-    er = N("ShaderNodeMapRange"); er.inputs["From Min"].default_value = 0.4; er.inputs["From Max"].default_value = 0.5
-    er.inputs["To Max"].default_value = 0.8
+    er = N("ShaderNodeMapRange"); er.inputs["From Min"].default_value = 0.47; er.inputs["From Max"].default_value = 0.5
+    er.inputs["To Max"].default_value = 0.6
     L(mx.outputs[0], er.inputs["Value"])
     emix = N("ShaderNodeMix"); emix.data_type = "RGBA"; emix.blend_type = "MULTIPLY"
     L(er.outputs["Result"], emix.inputs["Factor"]); L(fmix.outputs["Result"], emix.inputs["A"]); emix.inputs["B"].default_value = lin("#A07A48")
@@ -228,8 +228,9 @@ def page_block(name, z0, z1, mats, parent=None, paper_bottom=False, nx=48, ny=8)
         for i in range(nx + 1):
             x = x0 + (x1 - x0) * i / nx
             y = y0 + (y1 - y0) * j / ny
-            dip = 0.055 * math.exp(-(x - x0) / 0.13) + 0.004 * math.sin(i * 1.3 + j)
-            wob = 0.003 * math.sin(j * 2.1 + i * 0.7) if i == nx else 0.0
+            dip = 0.07 * math.exp(-(x - x0) / 0.09) + 0.012 * ((x - x0) / (x1 - x0)) ** 2
+            yy = 2 * (y - y0) / (y1 - y0) - 1
+            wob = (0.003 * math.sin(j * 2.1) - 0.028 * (1 - yy * yy)) * (i / nx) ** 6   # concave fore-edge
             rt.append(bm.verts.new((x + wob, y, z1 - (0 if paper_bottom else dip))))
             rb.append(bm.verts.new((x + wob, y, z0 + (dip if paper_bottom else 0))))
         top.append(rt); bot.append(rb)
@@ -271,6 +272,43 @@ def curve_obj(name, pts, bevel, material, parent=None, taper_end=False):
     o = link(bpy.data.objects.new(name, cu), parent)
     o.data.materials.append(material)
     return o
+
+
+TITLE = "Tributes"
+
+
+def cover_title(name, z, m_gold, parent, plate):
+    """Gold-foil title set into the plate: small 'BLOOMING EVENTS' above the album name."""
+    px0, py0, pw, ph = plate
+    def text(objname, body, font, size, y):
+        cu = bpy.data.curves.new(objname, "FONT")
+        cu.body = body
+        cu.font = bpy.data.fonts.load(font, check_existing=True)
+        cu.size = size; cu.align_x = "CENTER"; cu.align_y = "CENTER"
+        cu.extrude = 0.0015; cu.bevel_depth = 0.0012; cu.bevel_resolution = 2
+        o = link(bpy.data.objects.new(objname, cu), parent)
+        o.location = (px0 + pw / 2, y, z)
+        o.data.materials.append(m_gold)
+        return o
+    small = text("TitleSmall", "BLOOMING  EVENTS", os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts", "GARA.TTF"), 0.045, py0 + ph * 0.76)
+    small.data.space_character = 1.25
+    big = text("TitleName", name, os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts", "GARAIT.TTF"), 0.17, py0 + ph * 0.4)
+    # keep long names inside the plate
+    bpy.context.view_layer.update()
+    w = big.dimensions.x
+    if w > pw * 0.86:
+        big.data.size *= pw * 0.86 / w
+    return big
+
+
+def set_title(name):
+    """Change the album name on the cover (used to render one cover per collection)."""
+    o = bpy.data.objects["TitleName"]
+    o.data.body = name
+    o.data.size = 0.17
+    bpy.context.view_layer.update()
+    if o.dimensions.x > 0.9 * 0.86:
+        o.data.size *= 0.9 * 0.86 / o.dimensions.x
 
 
 def corner_plate(name, cx, cy, sx, sy, z, m, parent):
@@ -510,6 +548,7 @@ def build():
     box("TitlePlate", px0, px0 + pw, py0, py0 + ph, cz - 0.004, cz + 0.001, plain("PlateLeather", "#240709", 0.45), 0.005, pivot)
     for (a0, a1, b0, b1) in ((px0, px0 + pw, py0, py0 + 0.006), (px0, px0 + pw, py0 + ph - 0.006, py0 + ph), (px0, px0 + 0.006, py0, py0 + ph), (px0 + pw - 0.006, px0 + pw, py0, py0 + ph)):
         box("PlateRim", a0, a1, b0, b1, cz, cz + 0.004, m_gold, 0, pivot)
+    cover_title(TITLE, cz + 0.0015, m_gold, pivot, (px0, py0, pw, ph))
     corner_plate("CornerTR", W, H / 2, 1, 1, cz + 0.002, m_brass, pivot)
     corner_plate("CornerBR", W, -H / 2, 1, -1, cz + 0.002, m_brass, pivot)
 
@@ -529,17 +568,13 @@ def build():
         loose_petal(f"CoverPetal{i}", (x, y, ZC + 0.006), 0.07 * rnd.uniform(0.8, 1.2), m_petal, grow_at=26 + i, retract=True)
 
     # stems on the table: along the closed book's sides, and around the open spread later
-    t1 = thorny_stem("TableStemR", [(1.7, -1.3, 0), (1.62, -0.6, 0), (1.66, 0.1, 0), (1.6, 0.8, 0), (1.72, 1.3, 0)], m_stem, m_leaf, m_thorn, 1, 26)
-    t2 = thorny_stem("TableStemB", [(1.75, -1.2, 0), (1.1, -1.12, 0), (0.4, -1.16, 0), (-0.25, -1.12, 0)], m_stem, m_leaf, m_thorn, 6, 30, thick=0.014)
+    t1 = thorny_stem("TableStemR", [(1.7, -1.3, 0), (1.62, -0.6, 0), (1.66, 0.1, 0), (1.6, 0.8, 0), (1.72, 1.3, 0)], m_stem, m_leaf, m_thorn, 1, 26, retract=True)
+    t2 = thorny_stem("TableStemB", [(1.75, -1.2, 0), (1.1, -1.12, 0), (0.4, -1.16, 0), (-0.25, -1.12, 0)], m_stem, m_leaf, m_thorn, 6, 30, retract=True, thick=0.014)
     for i, (p, s_) in enumerate(((t1[-1], 0.16), (t1[len(t1) // 2], 0.12), (t2[len(t2) // 3], 0.12), (t2[-1], 0.1), (t1[0], 0.14))):
-        rose(f"TableRose{i}", (p.x, p.y, p.z + 0.02), s_, grow_at=20 + i * 3)
-    t3 = thorny_stem("TableStemL", [(-1.72, 1.3, 0), (-1.62, 0.6, 0), (-1.68, -0.1, 0), (-1.6, -0.8, 0), (-1.74, -1.3, 0)], m_stem, m_leaf, m_thorn, TABLE_GROW[0], TABLE_GROW[1], open_book=True)
-    t4 = thorny_stem("TableStemT", [(-1.75, 1.22, 0), (-1.0, 1.16, 0), (-0.3, 1.2, 0), (0.4, 1.15, 0), (1.1, 1.2, 0), (1.72, 1.24, 0)], m_stem, m_leaf, m_thorn, TABLE_GROW[0] + 4, TABLE_GROW[1], open_book=True, thick=0.014)
-    for i, (p, s_) in enumerate(((t3[0], 0.16), (t3[len(t3) // 2], 0.12), (t3[-1], 0.14), (t4[len(t4) // 3], 0.11), (t4[2 * len(t4) // 3], 0.11))):
-        rose(f"OpenRose{i}", (p.x, p.y, p.z + 0.02), s_, grow_at=TABLE_GROW[1] - 10 + i)
-    for i in range(12):
-        side = rnd.choice(((-1.85, -1.55), (1.55, 1.85)))
-        loose_petal(f"TablePetal{i}", (rnd.uniform(*side), rnd.uniform(-1.3, 1.3), 0.02), 0.07 * rnd.uniform(0.8, 1.2), m_petal, grow_at=18 + i * 2)
+        rose(f"TableRose{i}", (p.x, p.y, p.z + 0.02), s_, grow_at=20 + i * 3, retract=True)
+    # a few loose petals that stay on the cloth beside the book
+    for i, (x, y) in enumerate(((1.68, -0.9), (1.75, -0.55), (1.62, 0.95), (-1.66, 1.0), (-1.72, -0.7), (-1.6, -1.05), (0.9, -1.17), (-0.6, 1.17))):
+        loose_petal(f"TablePetal{i}", (x, y, 0.012), 0.075 * rnd.uniform(0.8, 1.2), m_petal, grow_at=18 + i * 2)
 
     animate(pivot, spine)
     return sc
@@ -578,11 +613,36 @@ def animate(pivot, spine):
         spine.keyframe_insert("scale", frame=f); spine.keyframe_insert("location", frame=f)
 
 
+def tablecloth():
+    m, N, L = mat("Linen")
+    out, b = N("ShaderNodeOutputMaterial"), N("ShaderNodeBsdfPrincipled")
+    tc = N("ShaderNodeTexCoord")
+    wx = N("ShaderNodeTexWave"); wx.bands_direction = "X"; wx.inputs["Scale"].default_value = 900
+    wy = N("ShaderNodeTexWave"); wy.bands_direction = "Y"; wy.inputs["Scale"].default_value = 900
+    for t in (wx, wy):
+        L(tc.outputs["Object"], t.inputs["Vector"])
+    weave = N("ShaderNodeMath"); weave.operation = "MULTIPLY"; L(wx.outputs["Fac"], weave.inputs[0]); L(wy.outputs["Fac"], weave.inputs[1])
+    b.inputs["Base Color"].default_value = lin("#E9E1D8")
+    bump = N("ShaderNodeBump"); bump.inputs["Strength"].default_value = 0.08
+    L(weave.outputs[0], bump.inputs["Height"]); L(bump.outputs["Normal"], b.inputs["Normal"])
+    b.inputs["Roughness"].default_value = 0.95; b.inputs["Sheen Weight"].default_value = 0.4
+    L(b.outputs["BSDF"], out.inputs["Surface"])
+    bpy.ops.mesh.primitive_plane_add(size=14, location=(0, 0, 0))
+    pl = bpy.context.object; pl.name = "Tablecloth"; pl.data.materials.append(m)
+    return pl
+
+
 def stage(sc):
     sc.render.engine = "BLENDER_EEVEE_NEXT"
     sc.eevee.taa_render_samples = 48
     sc.eevee.use_raytracing = True
-    sc.render.film_transparent = True
+    for attr, val in (("use_fast_gi", True), ("fast_gi_distance", 0.4), ("use_shadow_jitter_viewport", True)):
+        if hasattr(sc.eevee, attr):
+            setattr(sc.eevee, attr, val)
+    if hasattr(sc.eevee, "ray_tracing_options"):
+        sc.eevee.ray_tracing_options.use_denoise = True
+    sc.render.film_transparent = False
+    tablecloth()
     sc.render.resolution_x, sc.render.resolution_y = 1600, 1100
     sc.frame_start, sc.frame_end = 1, END
     try:
@@ -592,15 +652,15 @@ def stage(sc):
     w = bpy.data.worlds.get("BookWorld") or bpy.data.worlds.new("BookWorld")
     sc.world = w; w.use_nodes = True
     bg = next(n for n in w.node_tree.nodes if n.type == "BACKGROUND")
-    bg.inputs["Color"].default_value = lin("#EFE8E1"); bg.inputs["Strength"].default_value = 0.4
+    bg.inputs["Color"].default_value = lin("#EFE8E1"); bg.inputs["Strength"].default_value = 0.22
     target = link(bpy.data.objects.new("LightTarget", None)); target.location = (0, 0, 0.2)
 
     def area(name, loc, energy, size, col):
         d = bpy.data.lights.new(name + "_book", "AREA"); d.energy, d.size, d.color = energy, size, col
         o = link(bpy.data.objects.new(name + "_book", d)); o.location = loc
         t = o.constraints.new("TRACK_TO"); t.target = target
-    area("Key", (-3.0, 2.0, 3.6), 850, 3.0, (1.0, 0.9, 0.8))
-    area("Fill", (3.5, -3.0, 4.5), 300, 5.0, (0.92, 0.95, 1.0))
+    area("Key", (-3.4, 2.6, 2.9), 1250, 0.9, (1.0, 0.9, 0.8))
+    area("Fill", (3.5, -3.0, 4.5), 140, 5.0, (0.92, 0.95, 1.0))
     area("Rim", (2.5, 3.5, 2.0), 380, 2.0, (1.0, 0.85, 0.8))
 
     cam_d = bpy.data.cameras.new("BookCam"); cam_d.lens = 50
