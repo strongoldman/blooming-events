@@ -1,20 +1,20 @@
 ---
 import RoseMenu from './RoseMenu.astro';
 ---
-<!-- Headline first, then the rose blooms beneath it; petals fall through the whole section. -->
-<section class="hero relative overflow-hidden bg-linen pb-20 pt-24 text-center md:pt-24">
+<!-- The headline, then straight away the rose (both on the first screen); petals fall through the whole section. -->
+<section class="hero relative overflow-hidden bg-linen pb-20 pt-[92px] text-center md:pt-[96px]">
   <p class="label relative z-[2] px-5 text-muted">Event planning and styling<span class="hidden sm:inline"> · </span><br class="sm:hidden" />Benin City</p>
-  <h1 class="relative z-[2] mx-auto mt-3 max-w-[18ch] px-5 text-[clamp(2.6rem,6vw,4.8rem)]">
+  <h1 class="relative z-[2] mx-auto mt-2 max-w-[20ch] px-5 text-[clamp(2.4rem,5.4vw,4.4rem)] leading-[1.02]">
     Turning moments <em class="text-garnet">into memories.</em>
   </h1>
-  <p class="relative z-[2] mx-auto mt-4 max-w-[46ch] px-5 text-muted">
+  <div class="mt-1"><RoseMenu /></div>
+  <p class="relative z-[2] mx-auto mt-6 max-w-[46ch] px-5 text-muted">
     We curate exquisite events where elegance meets artistry, in Benin City and anywhere in Nigeria.
   </p>
-  <div class="mt-2"><RoseMenu /></div>
-  <div class="relative z-[2] mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 px-5">
+  <div class="relative z-[2] mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 px-5">
     <a href="/contact" class="btn-primary">Plan your event</a>
   </div>
 </section>
 <style>
-  .hero { background: radial-gradient(70% 55% at 50% 62%, #F7E3DF 0%, var(--color-linen) 60%); }
+  .hero { background: radial-gradient(70% 50% at 50% 45%, #F7E3DF 0%, var(--color-linen) 60%); }
 </style>

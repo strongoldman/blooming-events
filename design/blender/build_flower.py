@@ -133,9 +133,9 @@ def petal_material():
     ramp = N("ShaderNodeValToRGB")
     r = ramp.color_ramp
     r.elements[0].position, r.elements[0].color = 0.0, srgb_to_lin("#2A0207")
-    r.elements[1].position, r.elements[1].color = 1.0, srgb_to_lin("#D8344C")
-    e = r.elements.new(0.2); e.color = srgb_to_lin("#6A0716")
-    e = r.elements.new(0.55); e.color = srgb_to_lin("#B0122C")
+    r.elements[1].position, r.elements[1].color = 1.0, srgb_to_lin("#BE1A33")
+    e = r.elements.new(0.2); e.color = srgb_to_lin("#560411")
+    e = r.elements.new(0.55); e.color = srgb_to_lin("#920A21")
     links(sep.outputs["Y"], ramp.inputs["Fac"])
 
     # 2. soft blotchy colour variation (object-space so each petal differs)
@@ -183,12 +183,12 @@ def petal_material():
     links(bump.outputs["Normal"], bsdf.inputs["Normal"])
 
     bsdf.inputs["Roughness"].default_value = 0.58
-    bsdf.inputs["Subsurface Weight"].default_value = 0.32
+    bsdf.inputs["Subsurface Weight"].default_value = 0.2
     bsdf.inputs["Subsurface Radius"].default_value = (1.0, 0.1, 0.08)
     bsdf.inputs["Subsurface Scale"].default_value = 0.01
-    bsdf.inputs["Sheen Weight"].default_value = 0.55
+    bsdf.inputs["Sheen Weight"].default_value = 0.14
     bsdf.inputs["Sheen Roughness"].default_value = 0.3
-    bsdf.inputs["Sheen Tint"].default_value = srgb_to_lin("#E68A98")
+    bsdf.inputs["Sheen Tint"].default_value = srgb_to_lin("#D9475E")
     bsdf.inputs["Specular IOR Level"].default_value = 0.3
 
     # 5. a little light passes through thin petals (backlit glow)
@@ -350,8 +350,8 @@ def stage(root):
         t = o.constraints.new("TRACK_TO")
         t.target = root
         return o
-    area("Key", (-2.2, -2.4, 3.2), 420, 2.6, (1.0, 0.93, 0.86))
-    area("Rim", (1.6, 2.4, 0.9), 650, 2.2, (1.0, 0.8, 0.82))
+    area("Key", (-2.2, -2.4, 3.2), 300, 1.6, (1.0, 0.95, 0.9))
+    area("Rim", (1.6, 2.4, 0.9), 480, 1.6, (1.0, 0.86, 0.86))
     area("Fill", (2.8, -1.6, 1.2), 70, 3.0, (0.95, 0.95, 1.0))
     # camera: three-quarter from the front, looking down into the bloom
     cam = bpy.data.objects.get("Camera")
@@ -395,3 +395,26 @@ def use_cycles(samples=128):
         pass
     sc.cycles.device = "CPU"
     return "CPU"
+
+
+def render_still(path, size=2000, samples=160):
+    """Crisp still of the open rose for the website (Cycles, sharp pixel filter, transparent)."""
+    sc = bpy.context.scene
+    use_cycles(samples)
+    sc.cycles.filter_width = 1.0              # sharper than the default 1.5
+    sc.cycles.use_denoising = True
+    try:
+        sc.cycles.denoiser = "OPENIMAGEDENOISE"
+        sc.cycles.denoising_prefilter = "ACCURATE"
+        sc.cycles.denoising_quality = "HIGH"
+    except (AttributeError, TypeError):
+        pass
+    sc.render.film_transparent = True
+    sc.render.resolution_x = sc.render.resolution_y = size
+    sc.render.resolution_percentage = 100
+    sc.render.image_settings.file_format = "PNG"
+    sc.render.image_settings.color_mode = "RGBA"
+    sc.render.image_settings.color_depth = "8"
+    sc.frame_set(BLOOM_END)
+    sc.render.filepath = path
+    bpy.ops.render.render(write_still=True)

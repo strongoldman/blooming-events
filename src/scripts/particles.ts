@@ -106,16 +106,23 @@ export const ease = {
   linear: (t: number) => t,
 };
 
-export const tween = (ms: number, fn: (k: number, raw: number) => void, ez = ease.outExpo) =>
+/** Animate over `ms`. Steps run at most ~60 times a second, so per-step motion is the same speed on
+ *  60, 90 and 120 Hz screens. `abort()` ends it early (used for "tap to skip"). */
+export const tween = (ms: number, fn: (k: number, raw: number) => void, ez = ease.outExpo, abort?: () => boolean) =>
   new Promise<void>((res) => {
     const t0 = performance.now();
+    let last = -1e9;
     const step = (t: number) => {
+      if (abort?.()) return res();
       const k = Math.min(1, (t - t0) / ms);
-      fn(ez(k), k);
+      if (t - last >= 15 || k >= 1) { last = t; fn(ez(k), k); }
       k < 1 ? requestAnimationFrame(step) : res();
     };
     requestAnimationFrame(step);
   });
+
+/** Phones and low-power devices get lighter, shorter effects. */
+export const lightMode = () => innerWidth < 760 || (navigator.hardwareConcurrency || 8) <= 4;
 
 export const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

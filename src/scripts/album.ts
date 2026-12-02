@@ -4,7 +4,7 @@
 //  - "celebration" (Birthdays): the rose petals pop into confetti and balloons float up; the name
 //    forms from confetti; chapters change with a rising wave of balloons; balloons drift up the room,
 //    confetti falls, and the ending fires confetti cannons.
-import { drawPetal, drawConfetti, drawBalloon, fitCanvas, tween, ease, wait, reducedMotion, DPR, type Petal } from './particles';
+import { drawPetal, drawConfetti, drawBalloon, fitCanvas, tween as baseTween, ease, wait, reducedMotion, lightMode, DPR, type Petal } from './particles';
 import type { Collection } from '../data/home';
 
 const ARCH = `url("data:image/svg+xml;utf8,${encodeURIComponent(
@@ -19,6 +19,10 @@ export function startAlbum(root: HTMLElement) {
   const party = album.theme === 'celebration';
   const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector(s) as unknown as T;
   const reduce = reducedMotion();
+  const light = lightMode();
+  // tap anywhere during the opening to skip straight to the album
+  let skipping = false;
+  const tween = (ms: number, fn: (k: number, raw: number) => void, ez = ease.outExpo) => baseTween(ms, fn, ez, () => skipping);
 
   const amb = $<HTMLCanvasElement>('[data-ambient]'), actx = amb.getContext('2d')!;
   const storm = $<HTMLCanvasElement>('[data-storm]'), sctx = storm.getContext('2d')!;
@@ -40,7 +44,7 @@ export function startAlbum(root: HTMLElement) {
   // ------------------------------------------------------------------ ambient room
   type Amb = Petal & { kind: 'petal' | 'dust' | 'confetti' | 'balloon'; z: number; life: number };
   const ambient: Amb[] = [];
-  let ambFrame = 0, ambAcc = 0, ambLast = 0;
+  let ambAcc = 0, ambLast = 0;
   const spawnAmb = (anywhere = false) => {
     const z = Math.random();
     const r = Math.random();
@@ -55,9 +59,9 @@ export function startAlbum(root: HTMLElement) {
   };
   const ambientTick = (t: number) => {
     requestAnimationFrame(ambientTick);
-    if ((ambFrame++ & 1) === 1) return;                              // 30 updates a second
+    if (t - ambLast < 30) return;                                    // ~33 updates a second on any screen
     const dt = Math.min(80, t - (ambLast || t)); ambLast = t; ambAcc += dt;
-    if (ambAcc > (party ? 120 : 140) && ambient.length < (party ? 70 : 55)) { ambAcc = 0; spawnAmb(); }
+    if (ambAcc > (party ? 120 : 140) * (light ? 1.6 : 1) && ambient.length < (party ? 70 : 55) * (light ? .55 : 1)) { ambAcc = 0; spawnAmb(); }
     actx.clearRect(0, 0, amb.width, amb.height);
     for (let i = ambient.length - 1; i >= 0; i--) {
       const p = ambient[i]; p.life++;
@@ -82,7 +86,7 @@ export function startAlbum(root: HTMLElement) {
 
   // ------------------------------------------------------------------ cursor trail (petals or confetti)
   const trailP: Petal[] = [];
-  let trailDirty = false;
+  let trailDirty = false, trailLast = 0;
   addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse' || reduce) return;
     for (let k = 0; k < 2; k++) trailP.push({ x: e.clientX, y: e.clientY, vx: (Math.random() - .5) * 1.2, vy: Math.random() * .8, rot: Math.random() * 6.28, vr: (Math.random() - .5) * .1, flip: Math.random() * 6, vf: .1, s: 3 + Math.random() * 4, pal: Math.floor(Math.random() * 7), life: 0 });
@@ -91,6 +95,7 @@ export function startAlbum(root: HTMLElement) {
   const trailTick = () => {
     requestAnimationFrame(trailTick);
     if (!trailP.length) { if (trailDirty) { tctx.clearRect(0, 0, trail.width, trail.height); trailDirty = false; } return; }
+    const now = performance.now(); if (now - trailLast < 15) return; trailLast = now;
     trailDirty = true;
     tctx.clearRect(0, 0, trail.width, trail.height);
     for (let i = trailP.length - 1; i >= 0; i--) {
@@ -123,7 +128,8 @@ export function startAlbum(root: HTMLElement) {
   };
 
   async function opening() {
-    const N = Math.min(850, Math.floor((innerWidth * innerHeight) / 1700));
+    const N = light ? Math.min(300, Math.floor((innerWidth * innerHeight) / 1500)) : Math.min(850, Math.floor((innerWidth * innerHeight) / 1700));
+    const T = light ? 0.6 : 1;   // phones: about 3 s instead of 6
     const from = JSON.parse(sessionStorage.getItem('bloom-from') || 'null');
     sessionStorage.removeItem('bloom-from');
     const ox = (from?.x ?? .5) * innerWidth, oy = (from?.y ?? .5) * innerHeight;
@@ -131,21 +137,21 @@ export function startAlbum(root: HTMLElement) {
     parts = Array.from({ length: N }, () => ({ kind: 'petal', x: from ? Math.random() * innerWidth : ox, y: from ? Math.random() * innerHeight : oy, rot: Math.random() * 6.28, flip: Math.random() * 6.28, s: 9 + Math.random() * 20, pal: Math.floor(Math.random() * 4), ang: Math.random() * 6.28, sp: 2 + Math.random() * 9 }));
     if (!from) {
       const maxR = Math.hypot(innerWidth, innerHeight);
-      await tween(1100, (k) => { for (const p of parts) { const rr = ease.outExpo(k) * maxR * (0.25 + p.sp / 11) * .7, an = p.ang + k * 2.2; p.x = ox + Math.cos(an) * rr; p.y = oy + Math.sin(an) * rr; p.rot += .04; p.flip += .08; } drawStorm(); }, ease.linear);
+      await tween(1100 * T, (k) => { for (const p of parts) { const rr = ease.outExpo(k) * maxR * (0.25 + p.sp / 11) * .7, an = p.ang + k * 2.2; p.x = ox + Math.cos(an) * rr; p.y = oy + Math.sin(an) * rr; p.rot += .04; p.flip += .08; } drawStorm(); }, ease.linear);
     } else drawStorm();
 
     const targets = textTargets(album.name, parts.length);
     if (party) {
       // every petal pops into a piece of confetti; balloons rise from below
       for (const p of parts) { p.kind = 'confetti'; p.pal = Math.floor(Math.random() * 7); p.s = 6 + Math.random() * 6; p.vx = (Math.random() - .5) * 14; p.vy = (Math.random() - .5) * 14; }
-      const balloons: Petal[] = Array.from({ length: 34 }, (_, i) => ({ kind: 'balloon', x: Math.random() * innerWidth, y: innerHeight + 60 + Math.random() * 500, vy: -(5 + Math.random() * 5), flip: Math.random() * 6, rot: 0, s: 26 + Math.random() * 30, pal: i % 7 }));
+      const balloons: Petal[] = Array.from({ length: light ? 16 : 34 }, (_, i) => ({ kind: 'balloon', x: Math.random() * innerWidth, y: innerHeight + 60 + Math.random() * 500, vy: -(5 + Math.random() * 5), flip: Math.random() * 6, rot: 0, s: 26 + Math.random() * 30, pal: i % 7 }));
       parts.push(...balloons);
-      await tween(700, () => { for (const p of parts) { if (p.kind === 'balloon') { p.y += p.vy!; p.flip += .05; } else { p.x += p.vx!; p.y += p.vy!; p.vx! *= .9; p.vy! *= .9; p.rot += .2; p.flip += .3; } } drawStorm(); }, ease.linear);
+      await tween(700 * T, () => { for (const p of parts) { if (p.kind === 'balloon') { p.y += p.vy!; p.flip += .05; } else { p.x += p.vx!; p.y += p.vy!; p.vx! *= .9; p.vy! *= .9; p.rot += .2; p.flip += .3; } } drawStorm(); }, ease.linear);
     }
     // swirl in and gather into the album's name
     const pieces = parts.filter((p) => p.kind !== 'balloon');
     pieces.forEach((p, i) => { p.fx = p.x; p.fy = p.y; p.tx = targets[i][0]; p.ty = targets[i][1]; p.s0 = p.s; });
-    await tween(1500, (k) => {
+    await tween(1500 * T, (k) => {
       for (const p of parts) {
         if (p.kind === 'balloon') { p.y += p.vy!; p.flip += .05; continue; }
         const mx = p.fx + (p.tx - p.fx) * k, my = p.fy + (p.ty - p.fy) * k, orbit = Math.sin(k * Math.PI) * 140, an = k * 5 + p.ang;
@@ -155,10 +161,10 @@ export function startAlbum(root: HTMLElement) {
       drawStorm();
     }, ease.inOutCubic);
     titleWord.classList.add('on');
-    await tween(900, () => { for (const p of parts) { if (p.kind === 'balloon') { p.y += p.vy!; p.flip += .05; } else { p.flip += .05; p.x += Math.sin(p.flip) * .15; } } drawStorm(); });
+    await tween(900 * T, () => { for (const p of parts) { if (p.kind === 'balloon') { p.y += p.vy!; p.flip += .05; } else { p.flip += .05; p.x += Math.sin(p.flip) * .15; } } drawStorm(); });
     // let go: they rain away (confetti flutters down, petals fall)
     for (const p of pieces) { p.vx = (Math.random() - .5) * 3; p.vy = -2 - Math.random() * 4; p.vr = (Math.random() - .5) * .2; }
-    await tween(1600, (k) => {
+    await tween(1600 * T, (k) => {
       for (const p of parts) {
         if (p.kind === 'balloon') { p.y += p.vy!; continue; }
         p.vy! += party ? .14 : .22; p.vx! *= party ? .985 : 1; p.x += p.vx! + (party ? Math.sin(p.flip) * .8 : 0); p.y += p.vy!; p.rot += p.vr!; p.flip += party ? .25 : .12;
@@ -194,7 +200,9 @@ export function startAlbum(root: HTMLElement) {
     copy.style.setProperty('--rule', '0');
     requestAnimationFrame(() => { copy.style.setProperty('--rule', '1'); copy.querySelectorAll('.w').forEach((w, k) => setTimeout(() => w.classList.add('in'), 120 + k * 38)); });
     film.style.setProperty('--bloom', '.08'); film.style.setProperty('--fo', '0');
-    video.poster = c.poster; video.src = c.video; video.play().catch(() => {});
+    video.poster = c.poster;
+    if (!video.src.endsWith(c.video)) video.src = c.video;
+    video.play().catch(() => {});
     glow.classList.add('on');
     [...marks.children].forEach((b, k) => b.classList.toggle('on', k <= i));
     count.innerHTML = `<b>${String(i + 1).padStart(2, '0')}</b> / ${String(album.chapters.length).padStart(2, '0')}`;
@@ -214,8 +222,8 @@ export function startAlbum(root: HTMLElement) {
     resize();
     let swapped = false;
     if (party) {
-      parts = Array.from({ length: 70 }, (_, i) => ({ kind: 'balloon', x: Math.random() * innerWidth, y: innerHeight + 80 + Math.random() * innerHeight * .8, vy: -(11 + Math.random() * 8), flip: Math.random() * 6, rot: 0, s: 30 + Math.random() * 34, pal: i % 7 }));
-      parts.push(...Array.from({ length: 160 }, () => ({ kind: 'confetti', x: Math.random() * innerWidth, y: -20 - Math.random() * innerHeight * .6, vx: (Math.random() - .5) * 2, vy: 3 + Math.random() * 4, rot: Math.random() * 6, vr: (Math.random() - .5) * .3, flip: Math.random() * 6, vf: .25, s: 6 + Math.random() * 6, pal: Math.floor(Math.random() * 7) })));
+      parts = Array.from({ length: light ? 36 : 70 }, (_, i) => ({ kind: 'balloon', x: Math.random() * innerWidth, y: innerHeight + 80 + Math.random() * innerHeight * .8, vy: -(11 + Math.random() * 8), flip: Math.random() * 6, rot: 0, s: 30 + Math.random() * 34, pal: i % 7 }));
+      parts.push(...Array.from({ length: light ? 70 : 160 }, () => ({ kind: 'confetti', x: Math.random() * innerWidth, y: -20 - Math.random() * innerHeight * .6, vx: (Math.random() - .5) * 2, vy: 3 + Math.random() * 4, rot: Math.random() * 6, vr: (Math.random() - .5) * .3, flip: Math.random() * 6, vf: .25, s: 6 + Math.random() * 6, pal: Math.floor(Math.random() * 7) })));
       await tween(1500, (k) => {
         for (const p of parts) { if (p.kind === 'balloon') { p.y += p.vy!; p.flip += .05; } else { p.x += p.vx! + Math.sin(p.flip) * .8; p.y += p.vy!; p.rot += p.vr!; p.flip += p.vf!; } }
         if (!swapped && k > .45) { swapped = true; swap?.(); }
@@ -223,7 +231,7 @@ export function startAlbum(root: HTMLElement) {
       }, ease.linear);
     } else {
       const diag = innerWidth + innerHeight;
-      parts = Array.from({ length: 480 }, () => ({ kind: 'petal', off: Math.random() * .35, lane: Math.random() * diag, rot: Math.random() * 6.28, flip: Math.random() * 6.28, s: 10 + Math.random() * 22, pal: Math.floor(Math.random() * 4), wob: Math.random() * 6.28, x: -100, y: -100 }));
+      parts = Array.from({ length: light ? 200 : 480 }, () => ({ kind: 'petal', off: Math.random() * .35, lane: Math.random() * diag, rot: Math.random() * 6.28, flip: Math.random() * 6.28, s: 10 + Math.random() * 22, pal: Math.floor(Math.random() * 4), wob: Math.random() * 6.28, x: -100, y: -100 }));
       await tween(1500, (k) => {
         for (const p of parts) {
           const kk = Math.max(0, Math.min(1, (k - p.off) / .65)), d = -300 + kk * (diag + 600);
@@ -246,7 +254,7 @@ export function startAlbum(root: HTMLElement) {
   async function cannons() {
     resize();
     parts = [];
-    for (const side of [0, 1]) for (let i = 0; i < 160; i++) {
+    for (const side of [0, 1]) for (let i = 0; i < (light ? 70 : 160); i++) {
       const an = (side ? -1 : 1) * (0.35 + Math.random() * .5) - Math.PI / 2, sp = 12 + Math.random() * 14;
       parts.push({ kind: 'confetti', x: side ? innerWidth + 10 : -10, y: innerHeight + 10, vx: (side ? -1 : 1) * Math.abs(Math.cos(an)) * sp, vy: Math.sin(an) * sp, rot: Math.random() * 6, vr: (Math.random() - .5) * .3, flip: Math.random() * 6, vf: .25, s: 6 + Math.random() * 7, pal: Math.floor(Math.random() * 7) });
     }
@@ -283,10 +291,16 @@ export function startAlbum(root: HTMLElement) {
 
   // ------------------------------------------------------------------ start
   (async () => {
-    for (let i = 0; i < 26; i++) spawnAmb(true);
+    // fetch the first film straight away so it is ready when the opening ends
+    if (album.chapters[0]) { video.preload = 'auto'; video.poster = album.chapters[0].poster; video.src = album.chapters[0].video; video.load(); }
+    const skip = () => { skipping = true; };
+    root.addEventListener('pointerdown', skip, { once: true });
+    for (let i = 0; i < (light ? 12 : 26); i++) spawnAmb(true);
     if (!reduce) { requestAnimationFrame(ambientTick); requestAnimationFrame(trailTick); }
     await document.fonts.ready;
     if (!reduce) await opening();
+    skipping = false; root.removeEventListener('pointerdown', skip);
+    parts = []; drawStorm(); titleWord.classList.remove('on'); titleWord.classList.add('out');
     buildMarks();
     if (!album.chapters.length) { showFinale(); return; }
     go(0, true);
