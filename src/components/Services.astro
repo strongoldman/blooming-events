@@ -1,6 +1,8 @@
 ---
 import Media from './Media.astro';
 import { services } from '../data/home';
+import room from '../assets/photos/event-reception-room.jpg';
+import headTable from '../assets/photos/event-head-table.jpg';
 ---
 <section class="bg-linen px-5 py-28 md:px-8" aria-labelledby="services-h">
   <div class="mx-auto grid max-w-[1200px] gap-14 md:grid-cols-[1.25fr_1fr] md:items-start">
@@ -21,8 +23,8 @@ import { services } from '../data/home';
       <a href="/services" class="mt-6 inline-block py-3 font-medium underline decoration-champagne underline-offset-8 hover:decoration-garnet">See all services</a>
     </div>
     <div class="relative hidden md:block md:sticky md:top-28">
-      <Media label="Styled reception table" shape="arch" class="aspect-[3/4]" />
-      <Media label="Floral detail" class="absolute -bottom-10 -left-12 aspect-square w-[45%] border-8 border-linen" />
+      <Media image={room} label="Reception styled with candelabras, florals and teal draping" position="42% 50%" shape="arch" sizes="(max-width: 768px) 90vw, 40vw" class="aspect-[3/4]" />
+      <Media image={headTable} label="Crystal and floral ceiling above the head table" position="25% 15%" widths={[300, 500, 700]} sizes="18vw" class="absolute -bottom-10 -left-12 aspect-square w-[45%] border-8 border-linen" />
     </div>
   </div>
 </section>
