@@ -1,12 +1,24 @@
 ---
-// Her logo, redrawn as a crisp vector (see BloomingLogo.astro). Colour follows the text colour.
-// variant "wordmark" (header) or "full" (round logo with the tagline, footer).
-import BloomingLogo from './BloomingLogo.astro';
+// Her logo, traced from her own artwork into a vector (scripts/trace-logo.mjs), so the shapes are exactly hers.
+// variant "wordmark" = the flowing line, "Blooming" and "EVENTS" (header); "full" = the round logo with the tagline (footer).
+// Colour follows the text colour (the traced path uses currentColor).
+import fullSvg from '../assets/logo/blooming-logo.svg?raw';
+import wordSvg from '../assets/logo/blooming-wordmark.svg?raw';
 interface Props { class?: string; tone?: 'dark' | 'light'; variant?: 'wordmark' | 'full'; link?: boolean }
 const { class: cls = '', tone = 'dark', variant = 'wordmark', link = true } = Astro.props;
 const colour = tone === 'light' ? 'text-pearl' : 'text-charcoal';
-const size = variant === 'full' ? 'w-[210px] md:w-[230px]' : 'w-[184px] md:w-[214px]';
+const svg = variant === 'full' ? fullSvg : wordSvg;
+const size = variant === 'full' ? 'logo-full' : 'logo-word';
 ---
 {link
-  ? <a href="/" class={`inline-flex items-center ${colour} ${cls}`} aria-label="Blooming Events, home"><BloomingLogo variant={variant} class={size} /></a>
-  : <span class={`${colour} ${cls}`}><BloomingLogo variant={variant} class={size} /></span>}
+  ? <a href="/" class={`logo inline-flex items-center ${colour} ${size} ${cls}`} aria-label="Blooming Events, home" set:html={svg} />
+  : <span class={`logo inline-flex ${colour} ${size} ${cls}`} set:html={svg} />}
+<style>
+  .logo :global(svg) { display: block; width: 100%; height: auto; }
+  .logo-word { width: 172px; }
+  @media (min-width: 768px) { .logo-word { width: 196px; } }
+  /* her flowing line fades out softly at both ends, as in the original */
+  .logo-word :global(svg) { -webkit-mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+  .logo-full { width: 210px; }
+  @media (min-width: 768px) { .logo-full { width: 230px; } }
+</style>

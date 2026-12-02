@@ -19,7 +19,11 @@ try:
     sc.render.engine = "BLENDER_EEVEE_NEXT"
 except TypeError:
     sc.render.engine = "BLENDER_EEVEE"
-sc.eevee.taa_render_samples = 48
+sc.eevee.taa_render_samples = int(argv[3]) if len(argv) > 3 else 48
+sc.render.filter_size = 1.0                       # crisper anti-aliasing than the default 1.5
+for attr, val in (("shadow_resolution_scale", 1.0), ("use_shadows", True)):
+    if hasattr(sc.eevee, attr):
+        setattr(sc.eevee, attr, val)
 if hasattr(sc.eevee, "use_raytracing"):
     sc.eevee.use_raytracing = True
 sc.render.film_transparent = True
@@ -33,7 +37,7 @@ def shot(frame, name):
     sc.render.filepath = os.path.join(OUT, name)
     bpy.ops.render.render(write_still=True)
 
-for f in range(1, BLOOM_END + 1, STEP):
+for f in range(13, BLOOM_END + 1, STEP):           # the round bud onwards
     shot(f, f"bloom_{f:03d}.png")
 shot(BLOOM_END, f"bloom_{BLOOM_END:03d}.png")
 for f in range(BLOOM_END, IDLE_END, STEP):
