@@ -66,8 +66,8 @@
     transition: transform 1s cubic-bezier(.2,.8,.2,1); }
   .watch-hint { position: absolute; left: 50%; bottom: -4.2vh; transform: translateX(-50%); font-family: Cormorant, serif; font-style: italic; font-size: 19px; color: #E5D6CE; white-space: nowrap; opacity: var(--fo, 0); pointer-events: none; }
   /* the film lights the room: a huge blurred copy behind everything */
-  #ambientFilm { position: absolute; inset: -10%; width: 120%; height: 120%; object-fit: cover; filter: blur(60px) saturate(1.4) brightness(.55); opacity: 0; transition: opacity 1.4s ease; pointer-events: none; }
-  #ambientFilm.on { opacity: .55; }
+  #ambientFilm { position: absolute; inset: -10%; width: 120%; height: 120%; opacity: 0; transition: opacity 1.4s ease; pointer-events: none; }
+  #ambientFilm.on { opacity: .6; }
   /* theatre mode: the film glides to the centre at almost full height */
   #album.theatre .copy, #album.theatre .controls, #album.theatre .count { opacity: 0 !important; pointer-events: none; }
   #album.theatre .stage-film { cursor: zoom-out; position: fixed; inset: 3vh 3vw; width: auto; height: auto; max-width: none; aspect-ratio: auto; justify-self: stretch; align-self: stretch; z-index: 7; }
@@ -80,7 +80,7 @@
   .film { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.2,.8,.2,1); }
   .film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
     -webkit-mask: url(#archMask) center / 100% 100% no-repeat; mask: var(--mask) center / 100% 100% no-repeat; -webkit-mask: var(--mask) center / 100% 100% no-repeat;
-    transform: scale(var(--bloom, .08)) rotate(calc((1 - var(--bloom, .08)) * -38deg)); opacity: var(--fo, 0); filter: saturate(1.08) contrast(1.04); }
+    transform: scale(var(--bloom, .08)) rotate(calc((1 - var(--bloom, .08)) * -38deg)); opacity: var(--fo, 0); }
   .film .halo { position: absolute; inset: -12%; background: radial-gradient(closest-side, rgb(180 35 58 / .45), transparent 75%); filter: blur(40px); z-index: -1; opacity: var(--fo, 0); }
   .film .gold-rim { position: absolute; inset: 0; pointer-events: none; opacity: calc(var(--fo, 0) * .9); transform: scale(var(--bloom, .08)); }
   .controls { position: absolute; left: 6vw; bottom: 6vh; display: flex; align-items: center; gap: 26px; z-index: 6; opacity: 0; transition: opacity .8s; }
@@ -138,7 +138,7 @@
 </section>
 
 <section id="album" aria-live="polite">
-  <video id="ambientFilm" muted playsinline loop preload="auto" aria-hidden="true"></video>
+  <canvas id="ambientFilm" width="160" height="90" aria-hidden="true"></canvas>
   <div class="light-leak leak1"></div><div class="light-leak leak2"></div>
   <button class="close" id="close">The rose</button>
   <div class="title-word" id="titleWord"></div>
@@ -179,12 +179,20 @@
 /* ============================================================== data */
 const ALBUMS = {
   Tributes: {
-    line: 'Celebrating a life with grace and warmth',
     chapters: [
-      { kicker: 'Chapter one', title: 'A life, <em>beautifully</em> remembered', text: 'When you say goodbye to someone you love, every detail should feel like them. Blooming Events quietly takes care of the planning, so your family can be present for one another.', video: '../../public/media/tributes/walk-arrival.mp4' },
-      { kicker: 'Chapter two', title: 'Their story, <em>told with care</em>', text: 'Portraits, tribute walls and keepsake displays let every guest pause and remember. We design each one around the photographs and words your family chooses.', video: '../../public/media/tributes/walk-tributes.mp4' },
+      { kicker: 'Chapter one', title: 'A life, <em>beautifully</em> remembered', text: 'When you say goodbye to someone you love, every detail should feel like them. Blooming Events quietly takes care of the planning, so your family can be present for one another.', video: '../../public/media/tributes/arrival.mp4' },
+      { kicker: 'Chapter two', title: 'Their story, <em>told with care</em>', text: 'Portraits, tribute walls and keepsake displays let every guest pause and remember. We design each one around the photographs and words your family chooses.', video: '../../public/media/tributes/tributes.mp4' },
       { kicker: 'Chapter three', title: 'A gathering that feels <em>like home</em>', text: 'From the ceiling to the last place setting, we create a calm, beautiful space for family and friends to celebrate a life well lived.', video: '../../public/media/tributes/reception.mp4' },
     ],
+    finale: { kicker: 'Whenever you are ready', title: 'Let us honour <em>them</em> beautifully.', text: 'Tell us about the person you are celebrating. A real member of our team will reply, gently and personally.', cta: 'Plan a tribute with us' },
+  },
+  Birthdays: {
+    chapters: [
+      { kicker: 'Chapter one', title: 'Made <em>for her</em>', text: 'Her portraits, a love letter from her husband and a cake with her name on it. Every birthday we plan begins with the person being celebrated.', video: '../../public/media/birthdays/made-for-her.mp4' },
+      { kicker: 'Chapter two', title: 'A table set <em>for celebration</em>', text: 'Long white tables, gold chairs, lilies and sunflowers under soft draped light, so every guest feels part of the moment.', video: '../../public/media/birthdays/the-table.mp4' },
+      { kicker: 'Chapter three', title: 'In <em>every</em> detail', text: 'Silver chargers, named place cards and a black, white and silver palette carried through the room. Tell us your colours and we will bring them to life.', video: '../../public/media/birthdays/the-details.mp4' },
+    ],
+    finale: { kicker: 'Your day is next', title: 'Let us plan <em>your</em> celebration.', text: 'Share your date, your colours and the feeling you want. A real member of our team will reply personally.', cta: 'Plan a birthday with us' },
   },
 };
 const NAMES = ['Weddings', 'Birthdays', 'Engagements', 'Tributes'];
@@ -196,10 +204,10 @@ const DPR = Math.min(2, devicePixelRatio || 1);
 /* ============================================================== petal drawing (shared) */
 const PALETTES = [['#3E0309', '#8A0C20', '#C8324A'], ['#5C0613', '#A3142B', '#D9475E'], ['#4A0510', '#9C1428', '#E0607A'], ['#6E0A1A', '#B4233A', '#F2B8BF']];
 function drawPetal(ctx, p, alpha) {
-  const flipX = Math.cos(p.flip);
+  const flipX = Math.cos(p.flip), R = ctx === actx ? AMB_SCALE : DPR;
   ctx.save();
-  ctx.translate(p.x * DPR, p.y * DPR); ctx.rotate(p.rot);
-  ctx.scale(DPR * (0.25 + 0.75 * Math.abs(flipX)), DPR * (0.8 + 0.2 * Math.abs(Math.sin(p.flip * 0.7))));
+  ctx.translate(p.x * R, p.y * R); ctx.rotate(p.rot);
+  ctx.scale(R * (0.25 + 0.75 * Math.abs(flipX)), R * (0.8 + 0.2 * Math.abs(Math.sin(p.flip * 0.7))));
   ctx.globalAlpha = alpha;
   const s = p.s, pal = PALETTES[p.pal];
   const g = ctx.createRadialGradient(0, s * 0.8, s * 0.1, 0, 0, s * 1.3);
@@ -234,28 +242,29 @@ function ambSpawn(top) {
   });
 }
 let ambAcc = 0, ambLast = 0;
+let ambFrame = 0;
 function ambientTick(t) {
-  const dt = Math.min(50, t - (ambLast || t)); ambLast = t; ambAcc += dt;
-  const rate = ambientMode === 'rose' ? 170 : 60, cap = ambientMode === 'rose' ? 70 : 170;
+  if ((ambFrame++ & 1) === 1) { requestAnimationFrame(ambientTick); return; }   // 30 updates a second
+  const dt = Math.min(80, t - (ambLast || t)); ambLast = t; ambAcc += dt;
+  const rate = ambientMode === 'rose' ? 170 : 140, cap = ambientMode === 'rose' ? 70 : 55;
   if (ambAcc > rate && ambient.length < cap) { ambAcc = 0; ambSpawn(true); }
   actx.clearRect(0, 0, amb.width, amb.height);
-  ambient.sort((a, b) => a.z - b.z);
   for (let i = ambient.length - 1; i >= 0; i--) {
     const p = ambient[i];
     if (p.dust) {
-      p.x += p.vx; p.y += p.vy; p.tw += .05;
+      p.x += p.vx * 2; p.y += p.vy * 2; p.tw += .1;
       const a = (0.35 + 0.65 * Math.abs(Math.sin(p.tw))) * (0.4 + p.z * 0.6);
-      actx.fillStyle = `rgba(232, 205, 150, ${a})`; actx.shadowColor = '#E8CD96'; actx.shadowBlur = 8 * DPR;
-      actx.beginPath(); actx.arc(p.x * DPR, p.y * DPR, p.r * DPR, 0, 6.28); actx.fill(); actx.shadowBlur = 0;
+      actx.fillStyle = `rgba(232, 205, 150, ${a})`;
+      actx.beginPath(); actx.arc(p.x * AMB_SCALE, p.y * AMB_SCALE, Math.max(.6, p.r * AMB_SCALE), 0, 6.28); actx.fill();
+      actx.fillStyle = `rgba(232, 205, 150, ${a * .18})`; actx.beginPath(); actx.arc(p.x * AMB_SCALE, p.y * AMB_SCALE, p.r * 3.2 * AMB_SCALE, 0, 6.28); actx.fill();
       if (p.y < -20) ambient.splice(i, 1);
       continue;
     }
     p.life++; p.sway += .025;
-    p.x += p.vx + Math.sin(p.sway) * (0.3 + p.z * 0.6); p.y += p.vy; p.rot += p.vr; p.flip += p.vf;
+    p.x += (p.vx + Math.sin(p.sway) * (0.3 + p.z * 0.6)) * 2; p.y += p.vy * 2; p.rot += p.vr * 2; p.flip += p.vf * 2; p.sway += .025;
     let alpha = Math.min(1, p.life / 30) * (0.35 + p.z * 0.65);
     if (ambientMode === 'rose') { const box = document.getElementById('roseBox').getBoundingClientRect(); alpha *= Math.max(0, 1 - (p.y - (box.top + box.height * 0.65)) / (box.height * 0.75)); }
-    if (p.z < 0.3) actx.filter = 'blur(2px)'; else if (p.z > 0.9) actx.filter = 'blur(1.2px)';
-    drawPetal(actx, p, alpha); actx.filter = 'none';
+    drawPetal(actx, p, p.z < 0.3 ? alpha * 0.6 : alpha);
     if (p.y > innerHeight + 40 || alpha <= 0 && p.life > 40) ambient.splice(i, 1);
   }
   requestAnimationFrame(ambientTick);
@@ -268,7 +277,10 @@ addEventListener('pointermove', (e) => {
   for (let k = 0; k < 2; k++) trailP.push({ x: e.clientX, y: e.clientY, vx: (Math.random() - .5) * 1.2, vy: Math.random() * .8, rot: Math.random() * 6.28, vr: (Math.random() - .5) * .1, flip: Math.random() * 6, vf: .08, s: 3 + Math.random() * 4, pal: Math.floor(Math.random() * 4), life: 0 });
   if (trailP.length > 90) trailP.splice(0, trailP.length - 90);
 });
+let trailDirty = false;
 function trailTick() {
+  if (!trailP.length) { if (trailDirty) { tctx.clearRect(0, 0, trail.width, trail.height); trailDirty = false; } requestAnimationFrame(trailTick); return; }
+  trailDirty = true;
   tctx.clearRect(0, 0, trail.width, trail.height);
   for (let i = trailP.length - 1; i >= 0; i--) {
     const p = trailP[i]; p.life++; p.x += p.vx; p.y += p.vy; p.vy += .03; p.rot += p.vr; p.flip += p.vf;
@@ -387,8 +399,7 @@ function render(i) {
   requestAnimationFrame(() => { copy.style.setProperty('--rule', 1); copy.querySelectorAll('.w').forEach((w, k) => setTimeout(() => w.classList.add('in'), 120 + k * 38)); });
   film.style.setProperty('--bloom', .08); film.style.setProperty('--fo', 0);
   video.src = c.video; video.play().catch(() => {});
-  const fv = document.getElementById('fillVideo'); fv.src = c.video; fv.play().catch(() => {});
-  const amb = document.getElementById('ambientFilm'); amb.src = c.video; amb.play().catch(() => {}); amb.classList.add('on');
+  document.getElementById('ambientFilm').classList.add('on');
   [...buds.children].forEach((b, k) => b.classList.toggle('on', k <= i));
   count.innerHTML = `<b>${String(i + 1).padStart(2, '0')}</b> / ${String(current.album.chapters.length).padStart(2, '0')}`;
   document.getElementById('next').innerHTML = i === current.album.chapters.length - 1 ? 'Begin your story <span>→</span>' : 'Next chapter <span>→</span>';
@@ -415,10 +426,16 @@ function showFinale(empty) {
   document.getElementById('chapter').style.opacity = 0;
   document.getElementById('controls').style.opacity = empty ? 0 : 1;
   const f = document.getElementById('finale'); f.classList.add('on');
-  if (empty) f.querySelector('h2').innerHTML = `Our ${current.name.toLowerCase()} album <em>is being filled</em>`;
+  const fin = current.album.finale;
+  if (empty || !fin) { f.querySelector('h2').innerHTML = `Our ${current.name.toLowerCase()} album <em>is being filled</em>`; }
+  else { f.querySelector('.label').textContent = fin.kicker; f.querySelector('h2').innerHTML = fin.title; f.querySelector('p:not(.label)').textContent = fin.text; document.getElementById('cta').innerHTML = `${fin.cta} <span>→</span>`; }
   video.pause(); document.getElementById('ambientFilm').classList.remove('on');
 }
 document.getElementById('next').addEventListener('click', () => go(chapterIdx + 1));
+// sample the playing film into the tiny glow canvas a few times a second (cheap: 32x18 pixels)
+const glowCv = document.getElementById('ambientFilm'), glowCtx = glowCv.getContext('2d');
+glowCtx.filter = 'blur(9px) saturate(1.4) brightness(.6)';
+setInterval(() => { if (current && video.readyState >= 2 && !video.paused) glowCtx.drawImage(video, -20, -20, 200, 130); }, 300);
 const albumEl = document.getElementById('album'), stageFilm = document.getElementById('stageFilm');
 function theatre(on) {
   if (albumEl.classList.contains('theatre') === on) return;
@@ -429,7 +446,9 @@ function theatre(on) {
     { transformOrigin: '0 0', transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width}, ${a.height / b.height})` },
     { transformOrigin: '0 0', transform: 'none' },
   ], { duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)' });
-  const fv = document.getElementById('fillVideo'); fv.currentTime = video.currentTime;
+  const fv = document.getElementById('fillVideo');
+  if (on) { fv.src = video.currentSrc || video.src; fv.currentTime = video.currentTime; fv.play().catch(() => {}); }
+  else { fv.pause(); fv.removeAttribute('src'); fv.load(); }
 }
 stageFilm.addEventListener('click', () => theatre(!albumEl.classList.contains('theatre')));
 addEventListener('keydown', (e) => { if (e.key === 'Escape') theatre(false); });
@@ -469,7 +488,8 @@ document.querySelectorAll('.next, .cta').forEach((b) => {
 })();
 
 /* ============================================================== start */
-const resize = () => { fitCanvas(amb); fitCanvas(trail); fitCanvas(storm); };
+const AMB_SCALE = 0.5;
+const resize = () => { amb.width = Math.round(innerWidth * AMB_SCALE); amb.height = Math.round(innerHeight * AMB_SCALE); fitCanvas(trail); fitCanvas(storm); };
 addEventListener('resize', resize); resize();
 for (let i = 0; i < 26; i++) setTimeout(() => ambSpawn(false), i * 40);
 requestAnimationFrame(ambientTick); requestAnimationFrame(trailTick);

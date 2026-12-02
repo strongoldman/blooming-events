@@ -16,14 +16,14 @@ export const collections: Collection[] = [
       {
         title: 'A life, beautifully remembered',
         text: 'When you say goodbye to someone you love, every detail should feel like them. Blooming Events quietly takes care of the planning, so your family can be present for one another.',
-        video: '/media/tributes/walk-arrival.mp4',
-        poster: '/media/tributes/walk-arrival.jpg',
+        video: '/media/tributes/arrival.mp4',
+        poster: '/media/tributes/arrival.jpg',
       },
       {
         title: 'Their story, told with care',
         text: 'Portraits, tribute walls and keepsake displays let every guest pause and remember. We design each one around the photographs and words your family chooses.',
-        video: '/media/tributes/walk-tributes.mp4',
-        poster: '/media/tributes/walk-tributes.jpg',
+        video: '/media/tributes/tributes.mp4',
+        poster: '/media/tributes/tributes.jpg',
       },
       {
         title: 'A gathering that feels like home',
