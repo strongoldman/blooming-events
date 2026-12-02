@@ -44,28 +44,31 @@ def reset():
 
 
 # ---------------------------------------------------------------- petal mesh
-def petal_point(u, v, L, W, cup, curl, bend, ruffle, roll=0.0):
+def petal_point(u, v, L, W, cup, curl, bend, ruffle, roll=0.0, shrink=1.0):
     """u in [-1,1] across, v in [0,1] base->tip. Petal points +Y, faces +Z."""
     # outline: narrow claw at the base widening to a broad, rounded top (no points)
-    if v < 0.55:
-        width = W * (0.18 + 0.82 * math.sin(v / 0.55 * math.pi / 2) ** 0.9)
-    else:
-        width = W * math.sqrt(max(0.0, 1 - ((v - 0.55) / 0.45) ** 2.4))
-    notch = 0.0
+    # broad rounded top edge (no pinched tip): width narrows a little near the top,
+    # and the top edge itself is an arc, so the outline is smooth everywhere
+    vv = min(v, 1.0)
+    grow = math.sin(min(1.0, vv / 0.6) * math.pi / 2)
+    top = min(1.0, max(0.0, (vv - 0.68) / 0.32)); top = top * top * (3 - 2 * top)
+    width = W * (0.2 + 0.8 * grow) * (1 - 0.3 * top)
+    arc = 0.8 + 0.2 * math.sqrt(max(0.0, 1 - u * u))
     x = u * width
-    y = v * L
+    y = vv * L * (1 - top * (1 - arc))
     # cup across the petal (edges lift), stronger towards the middle of the length
     z = cup * (u ** 2) * width * (0.4 + 0.6 * math.sin(math.pi * v))
     # longitudinal bend (petal bowl)
     z += bend * L * v ** 2
     # tip curls back outward/downward (the open-rose look)
     t = max(0.0, (v - 0.62) / 0.38)
-    z -= curl * L * t ** 2.2 * (0.6 + 0.4 * abs(u))
+    z -= curl * L * t ** 2.2 * (0.6 + 0.4 * u * u)
     # side edges roll back outward near the top (real rose petals)
-    z -= roll * L * max(0.0, abs(u) - 0.55) ** 2 * max(0.0, v - 0.35)
+    sv = min(1.0, max(0.0, (v - 0.3) / 0.6)); sv = sv * sv * (3 - 2 * sv)
+    z -= roll * 0.35 * L * abs(u) ** 3 * sv
     # gentle edge ruffle
-    z += ruffle * L * math.sin(u * 7.0 + v * 4.0) * (abs(u) ** 2) * v
-    return Vector((x, y, z))
+    z += ruffle * L * math.sin(u * 7.0 + v * 4.0) * (u * u) * v
+    return Vector((x, y, z)) * shrink
 
 
 def make_petal(name, L, W, open_kw, bud_kw, res=(22, 30)):
@@ -105,57 +108,95 @@ def make_petal(name, L, W, open_kw, bud_kw, res=(22, 30)):
     sub.levels = 1
     sub.render_levels = 2
     sol = ob.modifiers.new("Thickness", "SOLIDIFY")
-    sol.thickness = 0.014 * L
+    sol.thickness = 0.008 * L
     sol.offset = 0
     return ob
 
 
 # ---------------------------------------------------------------- materials
 def petal_material():
+    """Velvety red rose petal: colour gradient + blotchy variation + darker rims,
+    veins in relief (bump), sheen for velvet, subsurface + translucency for backlit glow."""
     m = bpy.data.materials.get("Petal") or bpy.data.materials.new("Petal")
     m.use_nodes = True
     nt = m.node_tree
     nt.nodes.clear()
-    out = nt.nodes.new("ShaderNodeOutputMaterial")
-    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    tex = nt.nodes.new("ShaderNodeTexCoord")
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    wave = nt.nodes.new("ShaderNodeTexWave")
-    mix = nt.nodes.new("ShaderNodeMix")
-    mix.data_type = "RGBA"
-    mix.blend_type = "MULTIPLY"
-    # base (deep garnet) -> rose red body -> lighter velvety tips
+    N, links = nt.nodes.new, nt.links.new
+    out = N("ShaderNodeOutputMaterial")
+    bsdf = N("ShaderNodeBsdfPrincipled")
+    tex = N("ShaderNodeTexCoord")
+    sep = N("ShaderNodeSeparateXYZ")
+    links(tex.outputs["UV"], sep.inputs["Vector"])
+
+    # 1. base -> tip gradient
+    ramp = N("ShaderNodeValToRGB")
     r = ramp.color_ramp
-    r.elements[0].position = 0.0
-    r.elements[0].color = srgb_to_lin("#2E0309")
-    r.elements[1].position = 1.0
-    r.elements[1].color = srgb_to_lin("#A3142B")
-    e = r.elements.new(0.22); e.color = srgb_to_lin("#5C0613")
-    e = r.elements.new(0.58); e.color = srgb_to_lin("#8A0C20")
-    # faint veins running along the petal
-    wave.wave_type = "BANDS"
-    wave.bands_direction = "X"
-    wave.inputs["Scale"].default_value = 38.0
-    wave.inputs["Distortion"].default_value = 6.0
-    wave.inputs["Detail"].default_value = 2.0
-    mix.inputs["Factor"].default_value = 0.035
-    links = nt.links
-    links.new(tex.outputs["UV"], sep.inputs["Vector"])
-    links.new(sep.outputs["Y"], ramp.inputs["Fac"])
-    links.new(tex.outputs["UV"], wave.inputs["Vector"])
-    links.new(ramp.outputs["Color"], mix.inputs["A"])
-    links.new(wave.outputs["Color"], mix.inputs["B"])
-    links.new(mix.outputs["Result"], bsdf.inputs["Base Color"])
-    links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
-    bsdf.inputs["Roughness"].default_value = 0.62
-    bsdf.inputs["Subsurface Weight"].default_value = 0.12
-    bsdf.inputs["Subsurface Radius"].default_value = (1.0, 0.08, 0.06)
-    bsdf.inputs["Subsurface Scale"].default_value = 0.015
-    bsdf.inputs["Sheen Weight"].default_value = 0.12
-    bsdf.inputs["Sheen Roughness"].default_value = 0.45
-    bsdf.inputs["Sheen Tint"].default_value = srgb_to_lin("#F2B8BF")
-    bsdf.inputs["Coat Weight"].default_value = 0.0
+    r.elements[0].position, r.elements[0].color = 0.0, srgb_to_lin("#2A0207")
+    r.elements[1].position, r.elements[1].color = 1.0, srgb_to_lin("#A8162E")
+    e = r.elements.new(0.2); e.color = srgb_to_lin("#560510")
+    e = r.elements.new(0.55); e.color = srgb_to_lin("#8C0B21")
+    links(sep.outputs["Y"], ramp.inputs["Fac"])
+
+    # 2. soft blotchy colour variation (object-space so each petal differs)
+    noise = N("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 3.5
+    noise.inputs["Detail"].default_value = 4.0
+    links(tex.outputs["Object"], noise.inputs["Vector"])
+    var = N("ShaderNodeMix"); var.data_type = "RGBA"; var.blend_type = "OVERLAY"
+    var.inputs["Factor"].default_value = 0.35
+    links(ramp.outputs["Color"], var.inputs["A"])
+    links(noise.outputs["Color"], var.inputs["B"])
+
+    # 3. darker, slightly bluish-wine rims (distance from the centre line + near the tip)
+    rim = N("ShaderNodeMath"); rim.operation = "ABSOLUTE"
+    sub = N("ShaderNodeMath"); sub.operation = "SUBTRACT"; sub.inputs[1].default_value = 0.5
+    links(sep.outputs["X"], sub.inputs[0]); links(sub.outputs[0], rim.inputs[0])
+    rim_r = N("ShaderNodeMapRange")
+    rim_r.inputs["From Min"].default_value = 0.38
+    rim_r.inputs["From Max"].default_value = 0.5
+    links(rim.outputs[0], rim_r.inputs["Value"])
+    edge = N("ShaderNodeMix"); edge.data_type = "RGBA"; edge.blend_type = "MULTIPLY"
+    edge.inputs["B"].default_value = srgb_to_lin("#9A5E6E")
+    rim_r.inputs["To Max"].default_value = 0.7
+    links(rim_r.outputs["Result"], edge.inputs["Factor"])
+    links(var.outputs["Result"], edge.inputs["A"])
+    links(edge.outputs["Result"], bsdf.inputs["Base Color"])
+
+    # 4. veins in relief: fine bands along the petal, distorted, as bump
+    wave = N("ShaderNodeTexWave")
+    wave.wave_type, wave.bands_direction = "BANDS", "X"
+    wave.inputs["Scale"].default_value = 46.0
+    wave.inputs["Distortion"].default_value = 5.0
+    wave.inputs["Detail"].default_value = 3.0
+    wave.inputs["Detail Scale"].default_value = 2.0
+    links(tex.outputs["UV"], wave.inputs["Vector"])
+    micro = N("ShaderNodeTexNoise"); micro.inputs["Scale"].default_value = 180.0
+    links(tex.outputs["Object"], micro.inputs["Vector"])
+    hsum = N("ShaderNodeMath"); hsum.operation = "MULTIPLY_ADD"
+    hsum.inputs[1].default_value = 0.35
+    links(micro.outputs["Fac"], hsum.inputs[0]); links(wave.outputs["Fac"], hsum.inputs[2])
+    bump = N("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.12
+    bump.inputs["Distance"].default_value = 0.002
+    links(hsum.outputs[0], bump.inputs["Height"])
+    links(bump.outputs["Normal"], bsdf.inputs["Normal"])
+
+    bsdf.inputs["Roughness"].default_value = 0.58
+    bsdf.inputs["Subsurface Weight"].default_value = 0.2
+    bsdf.inputs["Subsurface Radius"].default_value = (1.0, 0.1, 0.08)
+    bsdf.inputs["Subsurface Scale"].default_value = 0.01
+    bsdf.inputs["Sheen Weight"].default_value = 0.35
+    bsdf.inputs["Sheen Roughness"].default_value = 0.3
+    bsdf.inputs["Sheen Tint"].default_value = srgb_to_lin("#E68A98")
+    bsdf.inputs["Specular IOR Level"].default_value = 0.3
+
+    # 5. a little light passes through thin petals (backlit glow)
+    trans = N("ShaderNodeBsdfTranslucent")
+    trans.inputs["Color"].default_value = srgb_to_lin("#C0182F")
+    links(edge.outputs["Result"], trans.inputs["Color"])
+    mixs = N("ShaderNodeMixShader"); mixs.inputs["Fac"].default_value = 0.12
+    links(bsdf.outputs["BSDF"], mixs.inputs[1]); links(trans.outputs["BSDF"], mixs.inputs[2])
+    links(mixs.outputs["Shader"], out.inputs["Surface"])
     return m
 
 
@@ -172,21 +213,21 @@ def gold_material():
 # ---------------------------------------------------------------- flower
 RINGS = [
     # name, count, offset deg, length, width, root radius, open tilt, bud tilt, start, end frames
-    dict(name="Outer", n=6, off=0, L=1.0, W=0.62, r0=0.10, open=14, bud=86, f0=1, f1=40,
+    dict(name="Outer", n=6, off=0, L=1.0, W=0.62, r0=0.10, open=10, bud=76, f0=1, f1=40,
          open_kw=dict(cup=0.5, curl=0.22, bend=0.10, ruffle=0.012, roll=0.9),
-         bud_kw=dict(cup=1.25, curl=0.0, bend=-0.10, ruffle=0.0)),
-    dict(name="Second", n=7, off=17, L=0.92, W=0.58, r0=0.09, open=22, bud=86, f0=6, f1=44,
+         bud_kw=dict(cup=0.55, curl=-0.05, bend=0.42, ruffle=0.0, shrink=0.46)),
+    dict(name="Second", n=7, off=17, L=0.86, W=0.55, r0=0.095, open=26, bud=78, f0=6, f1=44,
          open_kw=dict(cup=0.6, curl=0.18, bend=0.11, ruffle=0.011, roll=0.7),
-         bud_kw=dict(cup=1.25, curl=0.0, bend=-0.1, ruffle=0.0)),
-    dict(name="Middle", n=6, off=30, L=0.8, W=0.5, r0=0.085, open=38, bud=87, f0=10, f1=48,
+         bud_kw=dict(cup=0.6, curl=-0.05, bend=0.42, ruffle=0.0, shrink=0.48)),
+    dict(name="Middle", n=6, off=30, L=0.8, W=0.5, r0=0.085, open=38, bud=80, f0=10, f1=48,
          open_kw=dict(cup=0.7, curl=0.16, bend=0.12, ruffle=0.01),
-         bud_kw=dict(cup=1.3, curl=0.0, bend=-0.1, ruffle=0.0)),
-    dict(name="Inner", n=5, off=12, L=0.6, W=0.4, r0=0.065, open=58, bud=88, f0=18, f1=54,
+         bud_kw=dict(cup=0.7, curl=-0.04, bend=0.4, ruffle=0.0, shrink=0.52)),
+    dict(name="Inner", n=5, off=12, L=0.6, W=0.4, r0=0.065, open=58, bud=82, f0=18, f1=54,
          open_kw=dict(cup=0.95, curl=0.1, bend=0.14, ruffle=0.008),
-         bud_kw=dict(cup=1.4, curl=0.0, bend=-0.08, ruffle=0.0)),
-    dict(name="Core", n=5, off=45, L=0.36, W=0.3, r0=0.05, open=66, bud=89, f0=24, f1=58,
+         bud_kw=dict(cup=0.8, curl=-0.03, bend=0.38, ruffle=0.0, shrink=0.58)),
+    dict(name="Core", n=5, off=45, L=0.36, W=0.3, r0=0.05, open=66, bud=84, f0=24, f1=58,
          open_kw=dict(cup=1.3, curl=0.02, bend=0.1, ruffle=0.0),
-         bud_kw=dict(cup=1.5, curl=0.0, bend=-0.05, ruffle=0.0)),
+         bud_kw=dict(cup=0.9, curl=0.0, bend=0.35, ruffle=0.0, shrink=0.65)),
 ]
 
 
@@ -306,7 +347,8 @@ def stage(root):
         cam.constraints.remove(c)
     t = cam.constraints.new("TRACK_TO")
     t.target = root
-    cam.data.lens = 60
+    cam.data.lens = 54
+    cam.data.shift_y = -0.07
     sc.camera = cam
     sc.frame_set(BLOOM_END)
 
@@ -314,3 +356,29 @@ def stage(root):
 root = build()
 stage(root)
 print("Flower built:", len([o for o in bpy.data.collections["Flower"].objects]), "objects")
+
+
+def use_cycles(samples=128):
+    """Final-quality renderer. Tries the GPU (Intel Arc/Iris via oneAPI), else CPU."""
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.samples = samples
+    sc.cycles.use_denoising = True
+    try:
+        prefs = bpy.context.preferences.addons["cycles"].preferences
+        for backend in ("ONEAPI", "HIP", "CUDA", "OPTIX"):
+            try:
+                prefs.compute_device_type = backend
+                prefs.get_devices()
+                gpus = [d for d in prefs.devices if d.type != "CPU"]
+                if gpus:
+                    for d in prefs.devices:
+                        d.use = d.type != "CPU"
+                    sc.cycles.device = "GPU"
+                    return f"GPU {backend}"
+            except TypeError:
+                continue
+    except Exception:
+        pass
+    sc.cycles.device = "CPU"
+    return "CPU"
