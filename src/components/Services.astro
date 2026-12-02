@@ -1,33 +1,214 @@
 ---
-import Media from './Media.astro';
+// "What we do": one service at a time in an arch window. It changes by itself every ~3.3 s (a little
+// longer for longer text) while the section is on screen; petals sweep across between services and a
+// stem grows a leaf per service. Tabs jump to a service, the button pauses, phones can swipe.
+// Reduced motion: no auto-advance and no petals. All five services are also in a plain list for
+// screen readers and search engines.
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
 import { services } from '../data/home';
-import room from '../assets/photos/event-reception-room.jpg';
-import headTable from '../assets/photos/event-head-table.jpg';
+
+const photos = import.meta.glob<{ default: ImageMetadata }>('../assets/photos/event-*.jpg', { eager: true });
+const photoOf = (key: string) => photos[`../assets/photos/event-${key}.jpg`].default;
+const first = services[0];
+const data = JSON.stringify(services.map((s) => ({ name: s.name, text: s.text, ghost: s.ghost, tags: s.tags })));
+const stemPath = 'M15 400 C 5 300, 25 200, 15 100 S 15 20, 15 10';
 ---
-<section class="bg-linen px-5 py-28 md:px-8" aria-labelledby="services-h">
-  <div class="mx-auto grid max-w-[1200px] gap-14 md:grid-cols-[1.25fr_1fr] md:items-start">
-    <div>
-      <p class="label text-muted">What we do</p>
-      <h2 id="services-h" class="mt-4 text-[clamp(2.6rem,6vw,4.5rem)]">Planned with care, <em class="text-garnet">styled with heart.</em></h2>
-      <p class="mt-6 max-w-[34ch] font-serif text-[clamp(1.35rem,2.2vw,1.75rem)] leading-[1.35] text-charcoal/80">
-        Every event tells a story. We listen to yours, design it with care and look after every detail, so you can simply live your day.
-      </p>
-      <ol class="mt-10">
-        {services.map((s) => (
-          <li class="reveal grid grid-cols-[3.2rem_1fr] gap-4 border-t border-charcoal/12 py-7">
-            <span class="font-serif text-[1.6rem] text-garnet">{s.n}</span>
-            <div>
-              <h3 class="text-[clamp(1.7rem,3vw,2.2rem)]">{s.name}</h3>
-              <p class="mt-2 max-w-[48ch] text-muted">{s.text}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-      <a href="/services" class="mt-6 inline-block py-3 font-medium underline decoration-champagne underline-offset-8 hover:decoration-garnet">See all services</a>
+<section class="svc" aria-labelledby="services-h" data-services={data}>
+  <div class="pin" data-pin>
+    <div class="ghost" data-ghost aria-hidden="true">{first.ghost}</div>
+    <h2 id="services-h" class="label head">What we do</h2>
+    <svg class="stem" viewBox="0 0 30 400" preserveAspectRatio="none" aria-hidden="true">
+      <path class="bg" d={stemPath} />
+      <path class="fill" d={stemPath} data-stem />
+      {services.map((_, i) => {
+        const y = 370 - i * 100, dir = i % 2 ? -1 : 1;
+        return <path class="leaf" data-leaf={i} style={`transform-origin:${dir > 0 ? '0%' : '100%'} 50%`} d={`M15 ${y} q ${14 * dir} -14 ${28 * dir} -4 q ${-14 * dir} 12 ${-28 * dir} 4 z`} />;
+      })}
+      <path class="bud" data-bud d="M15 14 c -7 -2 -9 -12 -4 -18 c 2 3 3 3 4 0 c 1 3 2 3 4 0 c 5 6 3 16 -4 18 z" />
+    </svg>
+
+    <div class="copy" data-copy>
+      <div aria-hidden="true">
+        <p class="num" data-num>01 / {String(services.length).padStart(2, '0')}</p>
+        <h3 data-name>{first.name}</h3>
+        <p class="text" data-text>{first.text}</p>
+        <div class="tags" data-tags>{first.tags.map((t) => <span class="tag in"><i></i>{t}</span>)}</div>
+      </div>
+      <div class="ctrl">
+        <div class="dots" data-dots role="group" aria-label="Choose a service">
+          {services.map((s, i) => (
+            <button class={`dot${i === 0 ? ' on' : ''}`} type="button" data-i={i} aria-label={s.name} aria-pressed={i === 0 ? 'true' : 'false'}>{s.n}<span></span></button>
+          ))}
+        </div>
+        <button class="pause" type="button" data-pause aria-label="Pause"></button>
+      </div>
+      <a href="/services" class="more">See all services</a>
     </div>
-    <div class="relative md:sticky md:top-28">
-      <Media image={room} label="Reception styled with candelabras, florals and teal draping" position="42% 50%" shape="arch" sizes="(max-width: 768px) 90vw, 40vw" class="aspect-[3/4]" />
-      <Media image={headTable} label="Crystal and floral ceiling above the head table" position="25% 15%" widths={[400, 700, 1000]} sizes="18vw" class="absolute -bottom-10 -left-12 hidden aspect-square w-[45%] border-8 border-linen md:block" />
+
+    <div class="arch" data-arch aria-hidden="true">
+      {services.map((s, i) => (
+        <Image src={photoOf(s.photo)} alt="" widths={[480, 720, 960]} sizes="(max-width: 800px) 62vw, 32vw" quality={80}
+          loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : 'auto'} decoding="async"
+          class={i === 0 ? 'on first' : ''} style={`object-position:${(s as { pos?: string }).pos ?? '50% 50%'}`} />
+      ))}
     </div>
+    <canvas class="sweep" data-sweep aria-hidden="true"></canvas>
   </div>
+
+  <ol class="sr-only">
+    {services.map((s) => <li><h3>{s.name}</h3><p>{s.text}</p><p>{s.alt}</p></li>)}
+  </ol>
 </section>
+
+<style>
+  .svc { position: relative; background: var(--color-pearl); }
+  .pin { position: relative; min-height: 100vh; min-height: 100svh; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 4vw;
+    padding: 130px clamp(24px, 7vw, 110px) 60px clamp(56px, 9vw, 140px); max-width: 1500px; margin: 0 auto; }
+  .ghost { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); font-family: var(--font-serif); font-size: clamp(90px, 21vw, 340px); line-height: .8;
+    letter-spacing: -.02em; color: rgb(142 27 46 / .07); white-space: nowrap; pointer-events: none; transition: opacity .3s, transform .6s var(--ease-bloom); }
+  .ghost.swap { opacity: 0; transform: translate(-50%, -46%); }
+  .head { position: absolute; top: 96px; left: clamp(56px, 9vw, 140px); color: var(--color-garnet); }
+  .copy { position: relative; z-index: 2; }
+  .num { font-family: var(--font-serif); font-size: 1.2rem; color: var(--color-garnet); }
+  h3 { font-size: clamp(2.1rem, 4.4vw, 4rem); margin: 6px 0 14px; max-width: 13ch; }
+  .text { color: var(--color-muted); max-width: 40ch; }
+  .copy > div:first-child > * { transition: opacity .18s, transform .32s var(--ease-bloom); }
+  .copy.out > div:first-child > * { opacity: 0; transform: translateY(18px); }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+  .tag { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 10px; border-radius: 999px; background: #fff; box-shadow: 0 6px 18px rgb(90 10 25 / .08);
+    font-size: .8rem; transform: scale(.4) rotate(-12deg); opacity: 0; transition: transform .6s cubic-bezier(.34,1.56,.64,1), opacity .4s; }
+  .tag.in { transform: none; opacity: 1; }
+  .tag i { width: 9px; height: 9px; border-radius: 50% 0 50% 50%; background: var(--color-rose); transform: rotate(-45deg); }
+  .arch { position: relative; z-index: 2; justify-self: center; width: min(32vw, 440px); aspect-ratio: 4/5; border-radius: 999px 999px 22px 22px; overflow: hidden;
+    box-shadow: 0 40px 80px -30px rgb(90 10 25 / .45); background: var(--color-linen); }
+  .arch :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; clip-path: circle(0% at 50% 60%); transform: scale(1.06); z-index: 0; }
+  .arch :global(img.prev) { clip-path: circle(80% at 50% 60%); transform: scale(1); z-index: 1; }
+  .arch :global(img.on) { clip-path: circle(80% at 50% 60%); transform: scale(1); z-index: 2; transition: clip-path .38s var(--ease-bloom), transform 3.4s linear; }
+  .arch :global(img.first) { transition: none; }
+  .stem { position: absolute; left: clamp(20px, 4vw, 60px); top: 22vh; height: 56vh; width: 30px; overflow: visible; }
+  .stem path { fill: none; stroke: #3d5a2f; stroke-width: 2.2; stroke-linecap: round; }
+  .stem .bg { stroke: rgb(61 90 47 / .18); }
+  .stem .leaf { fill: #4a6b38; stroke: none; transform-box: fill-box; transform: scale(0); transition: transform .6s cubic-bezier(.34,1.56,.64,1); }
+  .stem .leaf.on { transform: scale(1); }
+  .stem .bud { fill: var(--color-rose); stroke: none; transform-box: fill-box; transform-origin: 50% 100%; transform: scale(.3); transition: transform .8s var(--ease-bloom); }
+  .stem .bud.on { transform: scale(1); }
+  .ctrl { display: flex; align-items: center; gap: 2px; margin-top: 30px; }
+  .dots { display: flex; }
+  .dot { position: relative; background: none; border: 0; padding: 12px 10px 14px; font: 500 .78rem var(--font-sans); letter-spacing: .08em; color: var(--color-muted); cursor: pointer; min-width: 44px; min-height: 44px; }
+  .dot.on { color: var(--color-garnet); }
+  .dot::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 6px; height: 2px; border-radius: 2px; background: rgb(142 27 46 / .14); }
+  .dot span { position: absolute; left: 10px; bottom: 6px; height: 2px; width: 0; border-radius: 2px; background: var(--color-rose); z-index: 1; }
+  .pause { margin-left: 10px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgb(38 39 44 / .22); background: #fff; color: var(--color-charcoal); cursor: pointer; display: grid; place-items: center; }
+  .pause :global(svg) { width: 12px; height: 12px; fill: currentColor; }
+  .more { display: inline-block; margin-top: 14px; padding: 10px 0; font-weight: 500; text-decoration: underline; text-decoration-color: var(--color-champagne); text-underline-offset: 8px; }
+  .more:hover { text-decoration-color: var(--color-garnet); }
+  .sweep { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
+  @media (max-width: 800px) {
+    .pin { grid-template-columns: 1fr; align-content: center; gap: 22px; padding: 110px 22px 40px 58px; }
+    .arch { width: min(62vw, 300px); order: -1; }
+    .head { top: 72px; left: 58px; }
+    h3 { font-size: 2.1rem; }
+    .text { font-size: .95rem; }
+    .stem { top: 18vh; height: 64vh; left: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ghost, .copy > div:first-child > *, .tag, .arch :global(img) { transition: none !important; }
+  }
+</style>
+
+<script>
+  import { drawPetal, lightMode, reducedMotion, DPR, type Petal } from '../scripts/particles';
+
+  const root = document.querySelector<HTMLElement>('[data-services]');
+  if (root) {
+    const SERVICES = JSON.parse(root.dataset.services!) as { name: string; text: string; ghost: string; tags: string[] }[];
+    const N = SERVICES.length;
+    const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const reduce = reducedMotion(), lite = lightMode();
+    const pin = $('[data-pin]'), copy = $('[data-copy]'), ghost = $('[data-ghost]'), arch = $('[data-arch]');
+    const imgs = [...arch.querySelectorAll('img')];
+    const leaves = [...root.querySelectorAll<SVGPathElement>('[data-leaf]')], bud = $<SVGPathElement>('[data-bud]');
+    const stem = $<SVGPathElement>('[data-stem]'); const sLen = stem.getTotalLength();
+    stem.style.strokeDasharray = String(sLen); stem.style.strokeDashoffset = String(sLen);
+    // each service stays just long enough to read: ~3.3 s, a little longer for longer text
+    const DURS = SERVICES.map((s) => Math.min(3800, Math.max(2800, 1400 + `${s.name} ${s.text}`.split(/\s+/).length * 95)));
+
+    // photos are decoded before the section is reached, so no switch waits on the browser
+    new IntersectionObserver(([e], o) => { if (e.isIntersecting) { imgs.forEach((im) => { im.loading = 'eager'; im.decode().catch(() => {}); }); o.disconnect(); } }, { rootMargin: '600px 0px' }).observe(root);
+
+    // ---------------- petals sweep across between services
+    const sweep = $<HTMLCanvasElement>('[data-sweep]'), sctx = sweep.getContext('2d')!;
+    const RS = Math.min(DPR, 1.5);
+    const fit = () => { sweep.width = sweep.clientWidth * RS; sweep.height = sweep.clientHeight * RS; };
+    fit(); addEventListener('resize', fit);
+    const swp: Petal[] = [];
+    let sweeping = false, sl = 0;
+    const sweepLoop = (t: number) => {
+      const dt = Math.min(50, t - (sl || t)) / 16.7; sl = t;
+      const W = sweep.clientWidth; sctx.clearRect(0, 0, sweep.width, sweep.height);
+      for (let i = swp.length - 1; i >= 0; i--) {
+        const p = swp[i]; p.life += dt; p.x += p.vx! * dt; p.y += (p.vy! + Math.sin(p.life * 0.1 + p.flip) * 0.8) * dt;
+        p.vx! *= Math.pow(0.985, dt); p.rot += p.vr! * dt; p.flip += p.vf! * dt;
+        const k = p.life / p.max; drawPetal(sctx, p, k > 0.7 ? (1 - k) / 0.3 : 1, RS);
+        if (k >= 1 || p.x > W + 60) swp.splice(i, 1);
+      }
+      if (swp.length) requestAnimationFrame(sweepLoop); else { sweeping = false; sl = 0; }
+    };
+    const sweepPetals = () => {
+      if (reduce) return;
+      const W = sweep.clientWidth, H = sweep.clientHeight;
+      for (let i = 0; i < (lite ? 34 : 70); i++) swp.push({ x: -40 - Math.random() * W * 0.4, y: H * (0.15 + Math.random() * 0.75), vx: 9 + Math.random() * 9, vy: -1.5 + Math.random() * 2.2,
+        rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.2, flip: Math.random() * 6, vf: 0.08 + Math.random() * 0.1, s: 7 + Math.random() * 12, pal: (Math.random() * 4) | 0, life: 0, max: 70 + Math.random() * 30 });
+      if (!sweeping) { sweeping = true; requestAnimationFrame(sweepLoop); }
+    };
+
+    // ---------------- showing a service
+    let cur = 0;
+    const show = (i: number) => {
+      if (i === cur) return; cur = i; const s = SERVICES[i];
+      sweepPetals();
+      copy.classList.add('out'); ghost.classList.add('swap');
+      const prev = arch.querySelector('img.on');
+      imgs.forEach((im, k) => { im.classList.remove('first', 'prev'); if (k !== i) im.classList.remove('on'); });
+      if (prev && prev !== imgs[i]) prev.classList.add('prev');
+      imgs[i].classList.add('on');
+      leaves.forEach((l, k) => l.classList.toggle('on', k <= i)); bud.classList.toggle('on', i === N - 1);
+      setTimeout(() => {
+        $('[data-num]').textContent = `${String(i + 1).padStart(2, '0')} / ${String(N).padStart(2, '0')}`;
+        $('[data-name]').textContent = s.name; $('[data-text]').textContent = s.text; ghost.textContent = s.ghost;
+        const tags = $('[data-tags]'); tags.innerHTML = '';
+        s.tags.forEach((t, k) => { const el = document.createElement('span'); el.className = 'tag'; el.innerHTML = '<i></i>'; el.append(t); tags.append(el); setTimeout(() => el.classList.add('in'), 60 + k * 60); });
+        copy.classList.remove('out'); ghost.classList.remove('swap');
+      }, 110);
+    };
+    leaves[0].classList.add('on');
+
+    // ---------------- the timer, tabs, pause and swipe
+    const dots = [...root.querySelectorAll<HTMLButtonElement>('[data-dots] .dot')];
+    const pauseBtn = $<HTMLButtonElement>('[data-pause]');
+    const ICON_PAUSE = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1.5" y="1" width="3" height="10" rx="1"/><rect x="7.5" y="1" width="3" height="10" rx="1"/></svg>';
+    const ICON_PLAY = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.2v9.6c0 .5.5.8.9.5l7.4-4.8c.4-.3.4-.8 0-1L3.4.7c-.4-.3-.9 0-.9.5z"/></svg>';
+    let paused = false, inView = false, elapsed = 0, lastT = performance.now();
+    const setPaused = (v: boolean) => { paused = v; pauseBtn.innerHTML = v ? ICON_PLAY : ICON_PAUSE; pauseBtn.setAttribute('aria-label', v ? 'Play the services' : 'Pause the services'); };
+    setPaused(reduce);
+    const go = (i: number) => { show((i + N) % N); elapsed = 0; dots.forEach((d, k) => { d.classList.toggle('on', k === cur); d.setAttribute('aria-pressed', String(k === cur)); }); };
+    dots.forEach((d) => d.addEventListener('click', () => go(Number(d.dataset.i))));
+    pauseBtn.addEventListener('click', () => setPaused(!paused));
+    let sx: number | null = null;
+    pin.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; }, { passive: true });
+    pin.addEventListener('touchend', (e) => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 50) go(cur + (dx < 0 ? 1 : -1)); });
+    new IntersectionObserver(([e]) => { inView = e.isIntersecting; }, { threshold: 0.3 }).observe(pin);
+    const tick = (t: number) => {
+      requestAnimationFrame(tick);
+      const dt = Math.min(100, t - lastT); lastT = t;
+      if (!inView) return;
+      if (!paused && !document.hidden) elapsed += dt;
+      const k = Math.min(1, elapsed / DURS[cur]);
+      dots.forEach((d, i) => { (d.firstElementChild as HTMLElement).style.width = `calc((100% - 20px) * ${i < cur ? 1 : i === cur ? k : 0})`; });
+      stem.style.strokeDashoffset = String(sLen * (1 - (cur + k) / N));
+      if (k >= 1) go(cur + 1);
+    };
+    requestAnimationFrame(tick);
+  }
+</script>

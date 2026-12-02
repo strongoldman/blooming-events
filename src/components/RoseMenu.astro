@@ -1,7 +1,7 @@
 ---
 // The rose is the menu: three tap zones (one per album), big labels beside it, buttons below.
 // On arrival it blooms from a bud (Blender frames in /public/rose), then keeps breathing in a
-// seamless loop while petals lift off and float outward on a breeze. Tapping an album floods the
+// seamless loop while petals lift off and float out to the left and the right on a breeze. Tapping an album floods the
 // screen with petals before the album page continues the transition.
 import { collections } from '../data/home';
 
@@ -120,38 +120,54 @@ const frames = JSON.stringify({ bloom, loop, fps: 24 / STEP });
     const RS = () => S * Math.min(DPR, 1.5);
     const scaleF = () => Math.min(1.35, Math.max(0.38, innerWidth / 1300));
     const countF = () => Math.min(1.4, Math.max(0.8, (innerWidth * innerHeight) / (1400 * 900)));
+    // Every petal leaves the rose towards one side (left and right take turns, so it is always even).
+    // Its speed comes from the distance to that edge and a travel time in seconds; phones get longer
+    // travel times so petals never rush across a small screen. Motion is per second, so it is the
+    // same on 60, 90 and 120 Hz screens.
+    const slow = innerWidth < 760 ? 1.4 : 1;
+    const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+    let turn = 1;
     const release = (n: number, burst: boolean) => {
       const a0 = air.getBoundingClientRect(), b = box.getBoundingClientRect();
       const cx = b.left - a0.left + b.width / 2, cy = b.top - a0.top + b.height * 0.5, R = b.width * 0.36 * Math.max(0.35, bloomProgress);
       for (let i = 0; i < n; i++) {
-        const a = Math.random() * Math.PI * 2;
-        const speed = ((burst ? 1.4 : 0.7) + Math.random() * (burst ? 2.6 : 1.0)) * (0.65 + 0.45 * scaleF());
-        petals.push({ x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R * 0.8, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed * 0.6 - (0.5 + Math.random() * 0.7),
-          rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.05, flip: Math.random() * 6.28, vf: 0.02 + Math.random() * 0.035,
-          s: (6 + Math.random() * 11) * (0.75 + 0.25 * Math.min(1, scaleF())), pal: Math.floor(Math.random() * 3), life: 0, max: 650 + Math.random() * 500, seed: Math.random() * 100 });
+        const side = (turn = -turn);
+        const th = rnd(-1.05, 0.75);                                   // where on the rim it lets go (0 = level with the heart)
+        const x = cx + side * Math.cos(th) * R, y = cy + Math.sin(th) * R * 0.8;
+        const dist = (side > 0 ? W - x : x) + 60;                      // to just past that edge
+        const T = (burst ? rnd(3.6, 5.2) : rnd(6.5, 9.5)) * slow;     // seconds to get there
+        const sp = dist / T;
+        petals.push({ x, y, side, sp, vx: side * sp * (burst ? 1.5 : 1), vy: sp * rnd(-0.45, 0.12), lift: rnd(-14, 4),
+          rot: Math.random() * 6.28, vr: rnd(-1.4, 1.4), flip: Math.random() * 6.28, vf: rnd(1.2, 2.6), sw: Math.random() * 6,
+          s: (6 + Math.random() * 11) * (0.75 + 0.25 * Math.min(1, scaleF())), pal: Math.floor(Math.random() * 3), t: 0, max: T * 1.25 });
       }
     };
+    const h1 = section.querySelector('h1');
     let last = 0, emitAcc = 0, running = true;
-    const t0 = performance.now();
     const airTick = (t: number) => {
       if (!running) return;
       requestAnimationFrame(airTick);
-      if (t - last < 30) return;                                   // ~33 updates a second on any screen
-      const dt = Math.min(80, t - (last || t)); last = t; emitAcc += dt;
+      if (t - last < 16) return;
+      const dt = Math.min(50, t - (last || t)); last = t; emitAcc += dt;
+      const ds = dt / 1000;                                            // seconds since the last update
       if (bloomProgress >= 1 && emitAcc > 240) { emitAcc = 0; release(Math.max(1, Math.round(2 * countF())), false); }
       const rs = RS();
       actx.clearRect(0, 0, air.width, air.height);
-      const time = (t - t0) / 1000;
+      // the calm zone: petals fade to a whisper behind the headline so it always reads
+      const a0 = air.getBoundingClientRect(), hb = h1?.getBoundingClientRect();
+      const q = hb ? [hb.left - a0.left - 24, hb.right - a0.left + 24, hb.top - a0.top - 18, hb.bottom - a0.top + 18] : null;
       for (let i = petals.length - 1; i >= 0; i--) {
-        const p = petals[i]; p.life += dt / 16.7;
-        const breeze = Math.sin(time * 0.6 + p.seed) * 0.35 + 0.25;  // a slow sideways current
-        const swirl = Math.sin(p.y * 0.012 + time + p.seed) * 0.25;
-        p.vx = p.vx! * 0.992 + (breeze + swirl) * 0.04;
-        p.vy = p.vy! * 0.992 - 0.005 + Math.cos(p.x * 0.01 + time * 0.8 + p.seed) * 0.012;   // carried slightly upward
-        p.x += p.vx * 2; p.y += p.vy * 2; p.rot += p.vr! * 2; p.flip += p.vf! * 2;
-        const k = p.life / p.max, alpha = Math.min(1, p.life / 25) * (k > 0.7 ? (1 - k) / 0.3 : 1);
-        drawPetal(actx, p, Math.max(0, alpha), rs);
-        if (k >= 1 || p.y < -60 || p.x < -80 || p.x > W + 80) petals.splice(i, 1);
+        const p = petals[i]; p.t += ds;
+        const e = Math.min(1, ds * 0.9);
+        p.vx! += (p.side * p.sp - p.vx!) * e;                          // settles into its outward glide
+        p.vy! += (p.lift + Math.sin(p.t * 1.1 + p.sw) * 16 - p.vy!) * e; // floats with a soft rise and fall
+        p.x += (p.vx! + Math.cos(p.t * 1.7 + p.sw) * 10) * ds; p.y += p.vy! * ds;
+        p.rot += p.vr! * ds; p.flip += p.vf! * ds;
+        const k = p.t / p.max;
+        let alpha = p.t < 0.35 ? p.t / 0.35 : k > 0.78 ? Math.max(0, (1 - k) / 0.22) : 1;
+        if (q && p.x > q[0] && p.x < q[1] && p.y > q[2] && p.y < q[3]) alpha *= 0.12;
+        drawPetal(actx, p, alpha, rs);
+        if (k >= 1 || p.y < -60 || p.y > H + 60 || p.x < -80 || p.x > W + 80) petals.splice(i, 1);
       }
     };
 

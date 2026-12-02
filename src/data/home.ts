@@ -19,8 +19,12 @@ export const collections: Collection[] = [
     name: 'Weddings',
     line: 'Vows, colour and every detail in place',
     theme: 'petals',
-    chapters: [],
-    finale: { kicker: 'Our wedding album', title: 'Your love story, <em>beautifully</em> told.', text: 'We are adding our latest weddings soon. In the meantime, tell us about your day and a real member of our team will reply personally.', cta: 'Plan your wedding with us' },
+    chapters: [
+      { kicker: 'The groom', title: 'His day, <em>perfectly</em> planned', text: 'From the quiet of getting ready to the moment he steps out with his groomsmen, we keep every part of his morning calm and on time. All he has to do is enjoy his day.', video: '/media/weddings/the-groom.mp4', poster: '/media/weddings/the-groom.jpg' },
+      { kicker: 'The bride', title: 'Every moment, <em>hers</em> to feel', text: 'Her coral beads, her bridal crown and her friends dancing around her. We look after the timings and the small details, so she can be present for every moment of her day.', video: '/media/weddings/the-bride.mp4', poster: '/media/weddings/the-bride.jpg' },
+      { kicker: 'The wedding', title: 'Two hearts, <em>one</em> beautiful day', text: 'Their colours, their culture and a setting that lets them shine. We bring your theme to life and coordinate the whole day, so the two of you are free to simply be together.', video: '/media/weddings/the-wedding.mp4', poster: '/media/weddings/the-wedding.jpg' },
+    ],
+    finale: { kicker: 'Your day is next', title: 'Your love story, <em>beautifully</em> told.', text: 'Share your date, your colours and the feeling you want. A real member of our team will reply personally.', cta: 'Plan your wedding with us' },
   },
   {
     slug: 'birthdays',
@@ -60,11 +64,13 @@ export const collections: Collection[] = [
   },
 ];
 
+// "What we do": one service at a time, each with its photo (src/assets/photos/event-<photo>.jpg) and short tags.
 export const services = [
-  { n: '01', name: 'Full event planning', text: 'From the first idea to the last guest leaving: budget, timeline, design and a calm team on the day.' },
-  { n: '02', name: 'Styling and décor', text: 'Colour and theme matching, florals, tablescapes and lighting that tell your story.' },
-  { n: '03', name: 'Vendor sourcing and coordination', text: 'Trusted caterers, venues, photographers and more, coordinated so your guests are comfortable.' },
-  { n: '04', name: 'Destination and travel events', text: 'We plan and travel to celebrate with you anywhere within Nigeria.' },
+  { n: '01', name: 'Full event planning', ghost: 'PLANNING', photo: 'arch-walkway', alt: 'An outdoor walkway of white arches lined with portrait panels', text: 'From intimate celebrations to grand occasions, we plan an event that reflects your personality, your dreams and your story.', tags: ['Intimate to grand', 'Quoted for your event', 'A real person throughout'] },
+  { n: '02', name: 'Styling and décor', ghost: 'STYLING', photo: 'reception-room', alt: 'Reception styled with candelabras, florals and teal draping', pos: '42% 50%', text: 'Where elegance meets artistry: the room, the tables and the small details that make an event feel personal.', tags: ['The room', 'The tables', 'The small details'] },
+  { n: '03', name: 'Colour and theme matching', ghost: 'COLOUR', photo: 'head-table', alt: 'Crystal and floral ceiling above the head table', pos: '25% 30%', text: 'Bring your wedding colours or a theme you love. Our designer works with you personally on the look.', tags: ['Your colours', 'Your theme', 'Designed with you'] },
+  { n: '04', name: 'Vendor sourcing and coordination', ghost: 'VENDORS', photo: 'stage', alt: 'A stage with white pillars, flowers and a screen, lit in purple and teal', text: 'We find competent vendors and coordinate them on the day, so your guests are comfortable from arrival to goodbye.', tags: ['Competent vendors', 'Coordinated on the day', 'Guests looked after'] },
+  { n: '05', name: 'Travel events', ghost: 'TRAVEL', photo: 'tribute-wall', alt: 'A tribute wall of portraits and keepsake pages beside a white arch', text: 'Our studio is in Ugbor, GRA, Benin City, and we travel to plan and style your event anywhere in Nigeria.', tags: ['Anywhere in Nigeria', 'We come to you'] },
 ];
 
 export const steps = [

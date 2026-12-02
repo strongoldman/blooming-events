@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blooming Events · upgrade preview</title>
+<link rel="stylesheet" href="/node_modules/@fontsource/cormorant/400.css">
+<link rel="stylesheet" href="/node_modules/@fontsource/cormorant/400-italic.css">
+<link rel="stylesheet" href="/node_modules/@fontsource/cormorant/500.css">
+<link rel="stylesheet" href="/node_modules/@fontsource/jost/400.css">
+<link rel="stylesheet" href="/node_modules/@fontsource/jost/500.css">
+<style>
+  :root { --rose:#B4233A; --garnet:#8E1B2E; --petal:#F2B8BF; --champ:#CDB08A; --char:#26272C; --pearl:#F7F3EE; --linen:#EFE8E1; --muted:#5E595D; --ease:cubic-bezier(.22,1,.36,1); }
+  * { box-sizing: border-box; margin: 0; }
+  html { font-size: 112.5%; }
+  body { font-family: Jost, system-ui, sans-serif; color: var(--char); background: var(--pearl); line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { font-family: Cormorant, Georgia, serif; font-weight: 400; line-height: 1.06; }
+  .label { font-size: .7rem; letter-spacing: .24em; text-transform: uppercase; font-weight: 500; }
+  .btn { display: inline-flex; align-items: center; gap: .6em; min-height: 48px; padding: 0 1.5rem; border-radius: 999px; font: 500 .9rem Jost, sans-serif; text-decoration: none; cursor: pointer; border: 0; }
+  .btn-rose { background: var(--rose); color: var(--pearl); }
+  .btn-ghost-light { border: 1px solid rgba(247,243,238,.6); color: var(--pearl); }
+  em { font-style: italic; }
+
+  /* ---------- logo (her traced artwork, coloured by currentColor) ---------- */
+  .wm svg { display: block; width: 100%; height: auto; }
+  .wm.fade svg { -webkit-mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+
+  /* ---------- header ---------- */
+  header { position: fixed; inset: 0 0 auto; z-index: 40; display: flex; align-items: center; justify-content: space-between; padding: 14px clamp(16px, 4vw, 56px); background: linear-gradient(var(--pearl) 60%, rgba(247,243,238,0)); }
+  header .wm { width: 170px; color: var(--char); }
+  header nav { display: flex; gap: 28px; font-size: .85rem; }
+  header nav a { color: var(--char); text-decoration: none; }
+  @media (max-width: 900px) { header nav { display: none; } header .wm { width: 150px; } }
+  @media (max-width: 600px) { header .btn { min-height: 38px; padding: 0 .95rem; font-size: .78rem; } header .wm { width: 132px; } }
+
+
+  /* ---------- hero ---------- */
+  .hero { position: relative; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 100px 20px 48px; overflow: hidden; background: radial-gradient(70% 50% at 50% 45%, #F7E3DF, var(--linen)); }
+  .hero h1 { position: relative; z-index: 3; font-size: clamp(38px, 6vw, 84px); max-width: 14ch; }
+  .hero h1 em { color: var(--garnet); }
+  .hero .rose-box { position: relative; z-index: 2; width: min(52vh, 84vw, 600px); aspect-ratio: 1; margin-top: 1vh; }
+  .hero .rose-box img, .hero .rose-box canvas { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 30px 36px rgba(90,10,25,.26)); }
+  .hero .rose-box .glow { position: absolute; inset: 12%; border-radius: 50%; background: radial-gradient(circle, rgba(255,120,140,.45), rgba(255,120,140,0) 70%); filter: blur(30px); opacity: 0; transition: opacity 1.4s; }
+  .hero .rose-box.open .glow { opacity: 1; }
+  .hero .albums { position: relative; z-index: 3; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+  .hero .albums a { border: 1px solid var(--char); border-radius: 999px; padding: 8px 18px; color: var(--char); text-decoration: none; font-size: .85rem; background: rgba(247,243,238,.7); }
+  .hero .sub { position: relative; z-index: 3; max-width: 36ch; color: var(--muted); margin-top: 18px; }
+  #air { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+
+  /* ---------- services: pinned showcase ---------- */
+  .services { position: relative; background: var(--pearl); }
+  .services .pin { position: relative; min-height: 100vh; min-height: 100svh; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 4vw; padding: 130px clamp(24px, 7vw, 110px) 40px clamp(56px, 9vw, 140px); }
+  .services .ghost { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); font-family: Cormorant, serif; font-size: clamp(90px, 21vw, 340px); line-height: .8; letter-spacing: -.02em; color: rgba(142,27,46,.07); white-space: nowrap; pointer-events: none; transition: opacity .3s, transform .6s var(--ease); }
+  .services .ghost.swap { opacity: 0; transform: translate(-50%, -46%); }
+  .services .head { position: absolute; top: 118px; left: clamp(56px, 9vw, 140px); color: var(--garnet); }
+  .services .copy { position: relative; z-index: 2; }
+  .services .num { font-family: Cormorant, serif; font-size: 1.2rem; color: var(--garnet); }
+  .services h2 { font-size: clamp(34px, 4.4vw, 64px); margin: 6px 0 14px; max-width: 13ch; }
+  .services p { color: var(--muted); max-width: 40ch; }
+  .services .copy > * { transition: opacity .18s, transform .32s var(--ease); }
+  .services .copy.out > * { opacity: 0; transform: translateY(18px); }
+  .services .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+  .services .tag { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 10px; border-radius: 999px; background: #fff; box-shadow: 0 6px 18px rgba(90,10,25,.08); font-size: .8rem; transform: scale(.4) rotate(-12deg); opacity: 0; transition: transform .6s cubic-bezier(.34,1.56,.64,1), opacity .4s; }
+  .services .tag.in { transform: none; opacity: 1; }
+  .services .tag i { width: 9px; height: 9px; border-radius: 50% 0 50% 50%; background: var(--rose); transform: rotate(-45deg); }
+  .services .arch { position: relative; z-index: 2; justify-self: center; width: min(32vw, 440px); aspect-ratio: 4/5; border-radius: 999px 999px 22px 22px; overflow: hidden; box-shadow: 0 40px 80px -30px rgba(90,10,25,.45); background: var(--linen); }
+  .services .arch img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; clip-path: circle(0% at 50% 60%); transform: scale(1.06); z-index: 0; }
+  .services .arch img.prev { clip-path: circle(80% at 50% 60%); transform: scale(1); z-index: 1; }
+  .services .arch img.on { clip-path: circle(80% at 50% 60%); transform: scale(1); z-index: 2; transition: clip-path .38s var(--ease), transform 3.4s linear; }
+  .services .arch img.first { transition: none; }
+  .services .stem { position: absolute; left: clamp(20px, 4vw, 60px); top: 22vh; height: 56vh; width: 30px; overflow: visible; }
+  .services .stem .bg { stroke: rgba(61,90,47,.18); }
+  .services .stem path { fill: none; stroke: #3d5a2f; stroke-width: 2.2; stroke-linecap: round; }
+  .services .stem .leaf { fill: #4a6b38; transform-box: fill-box; transform: scale(0); transition: transform .6s cubic-bezier(.34,1.56,.64,1); }
+  .services .stem .leaf.on { transform: scale(1); }
+  .services .stem .bud { fill: var(--rose); transform-box: fill-box; transform-origin: 50% 100%; transform: scale(.3); transition: transform .8s var(--ease); }
+  .services .stem .bud.on { transform: scale(1); }
+  .services .ctrl { display: flex; align-items: center; gap: 2px; margin-top: 30px; }
+  .services .copy.out > .ctrl { opacity: 1; transform: none; }
+  .services .ctrl .dot { position: relative; background: none; border: 0; padding: 12px 10px 14px; font: 500 .78rem Jost, sans-serif; letter-spacing: .08em; color: var(--muted); cursor: pointer; }
+  .services .ctrl .dot.on { color: var(--garnet); }
+  .services .ctrl .dot::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 6px; height: 2px; border-radius: 2px; background: rgba(142,27,46,.14); }
+  .services .ctrl .dot span { position: absolute; left: 10px; bottom: 6px; height: 2px; width: 0; border-radius: 2px; background: var(--rose); z-index: 1; }
+  .services .ctrl .pause { margin-left: 10px; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(38,39,44,.22); background: #fff; color: var(--char); cursor: pointer; display: grid; place-items: center; }
+  .services .ctrl .pause svg { width: 12px; height: 12px; fill: currentColor; }
+  #sweep { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
+  @media (max-width: 800px) {
+    .services .pin { grid-template-columns: 1fr; align-content: center; gap: 22px; padding: 120px 22px 30px 58px; }
+    .services .arch { width: min(62vw, 300px); order: -1; }
+    .services .head { top: 84px; left: 58px; }
+    .services h2 { font-size: 34px; }
+    .services p { font-size: .95rem; }
+    .services .stem { top: 18vh; height: 64vh; left: 16px; }
+  }
+
+
+  /* ---------- footer finale ---------- */
+  footer { position: relative; background: var(--char); color: var(--pearl); text-align: center; padding: 70px 22px 30px; overflow: hidden; }
+  footer .f-rose { position: relative; width: 190px; height: 190px; margin: 0 auto -26px; z-index: 2; }
+  footer .f-rose canvas { width: 100%; height: 100%; filter: drop-shadow(0 18px 26px rgba(0,0,0,.5)); }
+  footer .f-logo { position: relative; z-index: 2; width: min(420px, 82vw); margin: 0 auto; color: var(--pearl); }
+  footer .f-logo svg { display: block; width: 100%; height: auto;
+    -webkit-mask-image: linear-gradient(90deg, #000 45%, transparent 55%); mask-image: linear-gradient(90deg, #000 45%, transparent 55%);
+    -webkit-mask-size: 220% 100%; mask-size: 220% 100%; -webkit-mask-position: 100% 0; mask-position: 100% 0; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+  footer.in .f-logo svg { animation: write1 1.6s cubic-bezier(.45,.05,.3,1) forwards; }
+  @keyframes write1 { to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+  footer h2 { position: relative; z-index: 2; font-size: clamp(34px, 5vw, 64px); margin: 6px 0 22px; }
+  footer h2 em { color: var(--petal); }
+  footer .ctas { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; position: relative; z-index: 2; }
+  footer .small { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 60px; padding-top: 18px; border-top: 1px solid rgba(247,243,238,.14); font-size: .8rem; color: rgba(247,243,238,.7); }
+  #fall { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+  .grain::after { content: ""; position: absolute; inset: -50%; z-index: 4; pointer-events: none; opacity: .07; animation: grain 1s steps(4) infinite;
+    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+  @keyframes grain { 0% { transform: translate(0,0) } 25% { transform: translate(-4%,3%) } 50% { transform: translate(3%,-5%) } 75% { transform: translate(-2%,4%) } }
+
+
+  @media (prefers-reduced-motion: reduce) {
+    .services .ghost, .services .copy > *, .services .tag, .services .arch img, .grain::after { transition: none !important; animation: none !important; }
+    footer .f-logo svg { -webkit-mask: none; mask: none; animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <a class="wm fade" id="hdr-logo" href="#" aria-label="Blooming Events, home"></a>
+  <nav><a href="#">About</a><a href="#">Services</a><a href="#">Our work</a><a href="#">FAQ</a><a href="#">Contact</a></nav>
+  <a class="btn btn-rose" href="#">Plan your event</a>
+</header>
+
+<main>
+  <!-- ===================== HERO ===================== -->
+  <section class="hero" id="hero">
+    <canvas id="air"></canvas>
+    <h1>Turning moments <em>into memories.</em></h1>
+    <div class="rose-box" id="rose-box">
+      <div class="glow"></div>
+      <img id="rose-still" alt="A red rose, about to bloom">
+      <canvas id="rose"></canvas>
+    </div>
+    <div class="albums"><a href="#">Weddings</a><a href="#">Birthdays</a><a href="#">Tributes</a></div>
+    <p class="sub">We curate exquisite events where elegance meets artistry, in Benin City and anywhere in Nigeria.</p>
+  </section>
+
+  <!-- ===================== SERVICES: CHANGES BY ITSELF ===================== -->
+  <section class="services" id="services" aria-label="What we do">
+    <div class="pin">
+      <div class="ghost" id="ghost">PLANNING</div>
+      <p class="label head">What we do</p>
+      <svg class="stem" id="stem" viewBox="0 0 30 400" preserveAspectRatio="none"></svg>
+      <div class="copy" id="svc-copy">
+        <div class="num" id="svc-num">01 / 05</div>
+        <h2 id="svc-name">Full event planning</h2>
+        <p id="svc-text"></p>
+        <div class="tags" id="svc-tags"></div>
+        <div class="ctrl" id="svc-ctrl"><div class="dots" id="svc-dots" role="tablist" aria-label="Services"></div><button class="pause" id="svc-pause" type="button" aria-label="Pause"></button></div>
+      </div>
+      <div class="arch" id="arch"></div>
+      <canvas id="sweep"></canvas>
+    </div>
+  </section>
+
+</main>
+
+<!-- ===================== FOOTER FINALE ===================== -->
+<footer class="grain" id="footer">
+  <canvas id="fall"></canvas>
+  <div class="f-rose"><canvas id="f-rose"></canvas></div>
+  <div class="f-logo" id="f-logo"></div>
+  <h2>Your story, <em>beautifully told.</em></h2>
+  <div class="ctas"><a class="btn btn-rose" id="f-cta" href="#">Plan your event</a><a class="btn btn-ghost-light" href="#">Chat on WhatsApp</a></div>
+  <div class="small"><span>Ugbor, GRA, Benin City · Events anywhere in Nigeria</span><span>0701 519 9071 · 0706 511 9471</span></div>
+</footer>
+
+
+<script type="module">
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DPR = Math.min(devicePixelRatio || 1, 2);
+const lite = innerWidth < 760 || (navigator.hardwareConcurrency || 8) <= 4;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const $ = (s) => document.querySelector(s);
+
+// ---------------------------------------------------------------- her logo (traced SVG)
+const [wordSvg, fullSvg] = await Promise.all([
+  fetch('/src/assets/logo/blooming-wordmark.svg').then((r) => r.text()),
+  fetch('/src/assets/logo/blooming-logo.svg').then((r) => r.text()),
+]);
+$('#hdr-logo').innerHTML = wordSvg;
+$('#f-logo').innerHTML = fullSvg;
+
+// ---------------------------------------------------------------- petals (shared drawing)
+const PAL = ['#8E1B2E', '#B4233A', '#6E0A1A', '#C4384E'];
+function drawPetal(ctx, p, a) {
+  ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.scale(1, Math.cos(p.f)); ctx.globalAlpha = a;
+  const s = p.s; ctx.fillStyle = PAL[p.c];
+  ctx.beginPath(); ctx.moveTo(0, -s); ctx.bezierCurveTo(s * .95, -s * .75, s * .8, s * .6, 0, s); ctx.bezierCurveTo(-s * .8, s * .6, -s * .95, -s * .75, 0, -s); ctx.fill();
+  ctx.globalAlpha = a * .25; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(-s * .2, -s * .25, s * .18, s * .45, -.3, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+const fit = (cv, el = cv) => { const r = el.getBoundingClientRect(); const k = Math.min(DPR, 1.5); cv.width = r.width * k; cv.height = r.height * k; const c = cv.getContext('2d'); c.setTransform(k, 0, 0, k, 0, 0); return c; };
+
+// ---------------------------------------------------------------- rose frames
+const STEP = 2, B0 = 13, B1 = 60, L1 = 156;
+const bloomNames = []; for (let f = B0; f <= B1; f += STEP) bloomNames.push(`bloom_${String(f).padStart(3, '0')}`);
+if (!bloomNames.includes(`bloom_${B1}`)) bloomNames.push(`bloom_0${B1}`);
+const loopNames = []; for (let f = B1; f < L1 - 1; f += STEP) loopNames.push(`loop_${String(f).padStart(3, '0')}`);
+const box = $('#rose-box');
+const need = box.clientWidth * DPR;
+const SET = need > 760 ? 'lg' : need > 560 ? 'md' : 'sm';
+const src = (n, set = SET) => `/public/rose/${set}/${n}.webp`;
+const load = (url) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = url; });
+$('#rose-still').src = src(reduced ? loopNames[0] : bloomNames[0]);
+const framesReady = Promise.all(bloomNames.map((n) => load(src(n))));
+const loopReady = framesReady.then(() => Promise.all(loopNames.map((n) => load(src(n)))));
+
+// ---------------------------------------------------------------- hero: bloom, breathe, petals that keep off the headline
+const rcv = $('#rose'), rctx = rcv.getContext('2d');
+const air = $('#air'), hero = $('#hero'), h1 = hero.querySelector('h1');
+let actx = fit(air, hero);
+const petals = [];
+// Every petal leaves the rose towards one side (left and right take turns, so it is always even),
+// and its speed is worked out from the distance to that edge of the screen and a travel time.
+// Phones get longer travel times, so the petals never rush across a small screen.
+const slow = innerWidth < 760 ? 1.4 : 1;
+let turn = 1;
+const rnd = (a, b) => a + Math.random() * (b - a);
+function release(n, burst) {
+  const r = box.getBoundingClientRect(), hr = hero.getBoundingClientRect();
+  const cx = r.left - hr.left + r.width / 2, cy = r.top - hr.top + r.height * .47;
+  for (let i = 0; i < n; i++) {
+    const side = (turn = -turn);
+    const th = rnd(-1.05, .75);                                   // where on the rose's rim it lets go (0 = level with the heart)
+    const x = cx + side * Math.cos(th) * r.width * .2, y = cy + Math.sin(th) * r.height * .17;
+    const dist = (side > 0 ? hr.width - x : x) + 60;               // to just past that edge
+    const T = (burst ? rnd(3.6, 5.2) : rnd(6.5, 9.5)) * slow;     // seconds to get there
+    const sp = dist / T;
+    petals.push({ x, y, side, sp, vx: side * sp * (burst ? 1.5 : 1), vy: sp * rnd(-.45, .12), lift: rnd(-14, 4),
+      r: Math.random() * 6, vr: rnd(-1.4, 1.4), f: Math.random() * 6, vf: rnd(1.2, 2.6), sw: Math.random() * 6,
+      s: 6 + Math.random() * 10, c: (Math.random() * 4) | 0, t: 0, max: T * 1.25 });
+  }
+}
+let last = 0;
+function airLoop(t) {
+  requestAnimationFrame(airLoop);
+  const dt = Math.min(.05, (t - last) / 1000); last = t;        // seconds since the last frame: same speed on every screen
+  const W = air.clientWidth, H = air.clientHeight; actx.clearRect(0, 0, W, H);
+  const hr = hero.getBoundingClientRect(); if (hr.bottom < 0) return;
+  const tr = h1.getBoundingClientRect();
+  const qx0 = tr.left - hr.left - 24, qx1 = tr.right - hr.left + 24, qy0 = tr.top - hr.top - 18, qy1 = tr.bottom - hr.top + 18;
+  for (let i = petals.length - 1; i >= 0; i--) {
+    const p = petals[i]; p.t += dt;
+    const e = Math.min(1, dt * .9);
+    p.vx += (p.side * p.sp - p.vx) * e;                            // settles into its outward glide
+    p.vy += (p.lift + Math.sin(p.t * 1.1 + p.sw) * 16 - p.vy) * e; // floats, with a soft rise and fall
+    p.x += (p.vx + Math.cos(p.t * 1.7 + p.sw) * 10) * dt; p.y += p.vy * dt;
+    p.r += p.vr * dt; p.f += p.vf * dt;
+    const k = p.t / p.max;
+    let a = p.t < .35 ? p.t / .35 : k > .78 ? Math.max(0, (1 - k) / .22) : 1;
+    // the calm zone: petals fade to a whisper behind the headline so it always reads
+    if (p.x > qx0 && p.x < qx1 && p.y > qy0 && p.y < qy1) a *= .12;
+    drawPetal(actx, p, a * .95);
+    if (k >= 1 || p.y < -60 || p.y > H + 60 || p.x < -80 || p.x > W + 80) petals.splice(i, 1);
+  }
+}
+let bloomed = false;
+async function bloom() {
+  const frames = await framesReady;
+  const fitR = () => { rcv.width = box.clientWidth * DPR; rcv.height = box.clientHeight * DPR; rctx.imageSmoothingQuality = 'high'; };
+  fitR();
+  const draw = (im) => { if (!im) return; rctx.clearRect(0, 0, rcv.width, rcv.height); rctx.drawImage(im, 0, 0, rcv.width, rcv.height); };
+  draw(frames[0]); $('#rose-still').style.opacity = 0;
+  const cnt = lite ? .6 : 1;
+  for (let i = 0; i < frames.length; i++) {
+    draw(frames[i]);
+    if (i > frames.length * .3) release(Math.round((i > frames.length * .75 ? 8 : 4) * cnt), true);
+    await wait(83);
+  }
+  release(Math.round(40 * cnt), true); box.classList.add('open'); bloomed = true;
+  const loop = await loopReady; let j = 0;
+  setInterval(() => { draw(loop[j]); j = (j + 1) % loop.length; }, 83);
+  setInterval(() => release(lite ? 1 : 2, false), 260);
+}
+
+
+// ---------------------------------------------------------------- SERVICES: changes by itself, petals sweep between services, a stem grows a leaf per service
+const SERVICES = [
+  { name: 'Full event planning', ghost: 'PLANNING', img: 'arch-walkway', text: 'From intimate celebrations to grand occasions, we plan an event that reflects your personality, your dreams and your story.', tags: ['Intimate to grand', 'Quoted for your event', 'A real person throughout'] },
+  { name: 'Styling and décor', ghost: 'STYLING', img: 'reception-room', text: 'Where elegance meets artistry: the room, the tables and the small details that make an event feel personal.', tags: ['The room', 'The tables', 'The small details'] },
+  { name: 'Colour and theme matching', ghost: 'COLOUR', img: 'head-table', text: 'Bring your wedding colours or a theme you love. Our designer works with you personally on the look.', tags: ['Your colours', 'Your theme', 'Designed with you'] },
+  { name: 'Vendor sourcing and coordination', ghost: 'VENDORS', img: 'stage', text: 'We find competent vendors and coordinate them on the day, so your guests are comfortable from arrival to goodbye.', tags: ['Competent vendors', 'Coordinated on the day', 'Guests looked after'] },
+  { name: 'Travel events', ghost: 'TRAVEL', img: 'tribute-wall', text: 'Our studio is in Ugbor, GRA, Benin City, and we travel to plan and style your event anywhere in Nigeria.', tags: ['Anywhere in Nigeria', 'We come to you'] },
+];
+const arch = $('#arch');
+SERVICES.forEach((s, i) => { const im = new Image(); im.src = `assets/${s.img}.webp`; im.alt = s.name; im.fetchPriority = i === 0 ? 'high' : 'auto'; if (i === 0) im.className = 'on first'; im.decode().catch(() => {}); arch.appendChild(im); });
+// the stem: one curve, a leaf per service, a bud at the top
+const stemSvg = $('#stem');
+stemSvg.innerHTML = `<path class="bg" d="M15 400 C 5 300, 25 200, 15 100 S 15 20, 15 10"/><path id="stem-fill" d="M15 400 C 5 300, 25 200, 15 100 S 15 20, 15 10"/>` +
+  SERVICES.map((_, i) => { const y = 370 - i * 100; const dir = i % 2 ? -1 : 1; return `<path class="leaf" data-i="${i}" style="transform-origin:${dir > 0 ? '0%' : '100%'} 50%" d="M15 ${y} q ${14 * dir} -14 ${28 * dir} -4 q ${-14 * dir} 12 ${-28 * dir} 4 z"/>`; }).join('') +
+  `<path class="bud" d="M15 14 c -7 -2 -9 -12 -4 -18 c 2 3 3 3 4 0 c 1 3 2 3 4 0 c 5 6 3 16 -4 18 z"/>`;
+const stemFill = $('#stem-fill'); const sLen = stemFill.getTotalLength();
+stemFill.style.strokeDasharray = sLen; stemFill.style.strokeDashoffset = sLen;
+const sweep = $('#sweep'); let sctx = fit(sweep, sweep.parentElement); const swp = [];
+function sweepPetals() {
+  if (reduced) return;
+  const W = sweep.clientWidth, H = sweep.clientHeight; const n = lite ? 34 : 70;
+  for (let i = 0; i < n; i++) swp.push({ x: -40 - Math.random() * W * .4, y: H * (.15 + Math.random() * .75), vx: 9 + Math.random() * 9, vy: -1.5 + Math.random() * 2.2, r: Math.random() * 6, vr: (Math.random() - .5) * .2, f: Math.random() * 6, vf: .08 + Math.random() * .1, s: 7 + Math.random() * 12, c: (Math.random() * 4) | 0, life: 0, max: 70 + Math.random() * 30 });
+}
+let sl = 0;
+(function sweepLoop(t) {
+  requestAnimationFrame(sweepLoop); if (t - sl < 16) return; sl = t;
+  const W = sweep.clientWidth, H = sweep.clientHeight; sctx.clearRect(0, 0, W, H);
+  for (let i = swp.length - 1; i >= 0; i--) { const p = swp[i]; p.life++; p.x += p.vx; p.y += p.vy + Math.sin(p.life * .1 + p.f) * .8; p.vx *= .985; p.r += p.vr; p.f += p.vf;
+    const k = p.life / p.max; drawPetal(sctx, p, k > .7 ? (1 - k) / .3 : 1); if (k >= 1 || p.x > W + 60) swp.splice(i, 1); }
+})(0);
+let cur = -1;
+function showService(i) {
+  if (i === cur) return; const first = cur === -1; cur = i; const s = SERVICES[i];
+  const copy = $('#svc-copy'), ghost = $('#ghost');
+  if (!first) sweepPetals();
+  copy.classList.add('out'); ghost.classList.add('swap');
+  const prev = arch.querySelector('img.on');
+  [...arch.children].forEach((im, k) => { im.classList.remove('first', 'prev'); if (k !== i) im.classList.remove('on'); });
+  if (prev && prev !== arch.children[i]) prev.classList.add('prev');
+  arch.children[i].classList.add('on');
+  stemSvg.querySelectorAll('.leaf').forEach((l) => l.classList.toggle('on', +l.dataset.i <= i));
+  stemSvg.querySelector('.bud').classList.toggle('on', i === SERVICES.length - 1);
+  setTimeout(() => {
+    $('#svc-num').textContent = `${String(i + 1).padStart(2, '0')} / ${String(SERVICES.length).padStart(2, '0')}`;
+    $('#svc-name').textContent = s.name; $('#svc-text').textContent = s.text; ghost.textContent = s.ghost;
+    const tags = $('#svc-tags'); tags.innerHTML = s.tags.map((t) => `<span class="tag"><i></i>${t}</span>`).join('');
+    copy.classList.remove('out'); ghost.classList.remove('swap');
+    tags.querySelectorAll('.tag').forEach((el, k) => setTimeout(() => el.classList.add('in'), 60 + k * 60));   // buds opening one by one
+  }, first ? 0 : 110);
+}
+// each service stays just long enough to read (about 3.3 s, a little more for longer text) while the section is on screen;
+// tabs to jump, a pause button, swipe on phones
+const svc = $('#services'), pin = svc.querySelector('.pin');
+const N = SERVICES.length;
+const DURS = SERVICES.map((sv) => Math.min(3800, Math.max(2800, 1400 + (sv.name + ' ' + sv.text).split(/\s+/).length * 95)));
+let paused = reduced, inView = false, elapsed = 0, lastT = performance.now();
+const dotsEl = $('#svc-dots');
+dotsEl.innerHTML = SERVICES.map((sv, i) => `<button class="dot" role="tab" type="button" aria-label="${sv.name}" data-i="${i}">${String(i + 1).padStart(2, '0')}<span></span></button>`).join('');
+const dots = [...dotsEl.children];
+const ICON_PAUSE = '<svg viewBox="0 0 12 12"><rect x="1.5" y="1" width="3" height="10" rx="1"/><rect x="7.5" y="1" width="3" height="10" rx="1"/></svg>';
+const ICON_PLAY = '<svg viewBox="0 0 12 12"><path d="M2.5 1.2v9.6c0 .5.5.8.9.5l7.4-4.8c.4-.3.4-.8 0-1L3.4.7c-.4-.3-.9 0-.9.5z"/></svg>';
+const pauseBtn = $('#svc-pause');
+const setPaused = (v) => { paused = v; pauseBtn.innerHTML = v ? ICON_PLAY : ICON_PAUSE; pauseBtn.setAttribute('aria-label', v ? 'Play' : 'Pause'); };
+setPaused(paused);
+function go(i) { showService((i + N) % N); elapsed = 0; dots.forEach((d, k) => { d.classList.toggle('on', k === cur); d.setAttribute('aria-selected', k === cur); }); }
+dots.forEach((d) => d.addEventListener('click', () => go(+d.dataset.i)));
+pauseBtn.addEventListener('click', () => setPaused(!paused));
+let sx = null;
+pin.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; }, { passive: true });
+pin.addEventListener('touchend', (e) => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 50) go(cur + (dx < 0 ? 1 : -1)); });
+new IntersectionObserver(([e]) => { inView = e.isIntersecting; }, { threshold: .3 }).observe(pin);
+go(0);
+(function svcLoop(t) {
+  requestAnimationFrame(svcLoop);
+  const dt = Math.min(100, t - lastT); lastT = t;
+  if (inView && !paused && !document.hidden) elapsed += dt;
+  const k = Math.min(1, elapsed / DURS[cur]);
+  dots.forEach((d, i) => { d.firstElementChild.style.width = `calc((100% - 20px) * ${i < cur ? 1 : i === cur ? k : 0})`; });
+  stemFill.style.strokeDashoffset = sLen * (1 - (cur + k) / N);
+  if (k >= 1) go(cur + 1);
+})(performance.now());
+
+
+// ---------------------------------------------------------------- FOOTER: her logo writes in, a small rose blooms, its petals ride her line out and fall
+const footer = $('#footer'), fcv = $('#f-rose'), fctx = fcv.getContext('2d');
+const fall = $('#fall'); let fallCtx = fit(fall, footer); const fp = [];
+let footerOn = false;
+new IntersectionObserver(async ([e]) => {
+  if (!e.isIntersecting || footerOn) return; footerOn = true; footer.classList.add('in');
+  fcv.width = fcv.height = 190 * DPR;
+  const fb = await Promise.all(bloomNames.map((n) => load(src(n, 'sm'))));
+  const fl = await Promise.all(loopNames.map((n) => load(src(n, 'sm'))));
+  const dr = (im) => { if (!im) return; fctx.clearRect(0, 0, fcv.width, fcv.height); fctx.drawImage(im, 0, 0, fcv.width, fcv.height); };
+  if (reduced) { dr(fl[0]); return; }
+  for (const im of fb) { dr(im); await wait(83); }
+  let j = 0; setInterval(() => { dr(fl[j]); j = (j + 1) % fl.length; }, 83);
+  let side = 1;
+  setInterval(() => {   // a petal lets go of the rose, lands on her line beside "Blooming", rides it out and falls
+    side = -side;
+    fp.push({ side, ph: 0, k: 0, d: 0, spk: .85 + Math.random() * .4, x: 0, y: 0, vx: 0, vy: 0, t: 0, drift: 0, fallV: 0,
+      r: Math.random() * 6, f: Math.random() * 6, vf: 1.6 + Math.random() * 1.6, s: 6 + Math.random() * 5, c: (Math.random() * 4) | 0, sw: Math.random() * 6 });
+  }, lite ? 650 : 380);
+}, { threshold: .35 }).observe(footer);
+let fl0 = 0;
+// her flowing line, measured on the traced artwork (2580 x 1920 units): from beside the lettering out to each tip
+const LINE = {
+  [-1]: [[690, 1020], [640, 972], [600, 954], [560, 962], [500, 1000], [445, 1028], [400, 1043], [340, 1051], [280, 1050], [220, 1040], [160, 1016], [100, 992], [40, 961]],
+  [1]: [[1995, 963], [2060, 966], [2120, 958], [2180, 918], [2240, 872], [2280, 848], [2320, 822], [2360, 824], [2420, 834], [2460, 838], [2500, 830], [2520, 808], [2540, 778]],
+};
+// the words themselves (the heading's text and each button), not their full-width boxes
+const h2Range = document.createRange(); h2Range.selectNodeContents(footer.querySelector('h2'));
+const fWords = [h2Range, ...footer.querySelectorAll('.ctas > *')];
+(function lineLoop(t) {
+  requestAnimationFrame(lineLoop);
+  const dt = Math.min(.05, (t - fl0) / 1000); fl0 = t;            // seconds since the last frame
+  fallCtx.clearRect(0, 0, fall.width, fall.height);
+  const fr = footer.getBoundingClientRect(); if (fr.bottom < 0 || fr.top > innerHeight) return;
+  const lr = $('#f-logo').getBoundingClientRect(), rr = fcv.getBoundingClientRect();
+  const u = lr.width / 420;                                        // speeds scale with the logo, so a phone feels like a laptop
+  const X = (v) => lr.left - fr.left + v / 2580 * lr.width, Y = (v) => lr.top - fr.top + v / 1920 * lr.height;
+  const hx = rr.left - fr.left + rr.width / 2, hy = rr.top - fr.top + rr.height * .55;
+  // the words under the logo: falling petals keep to the sides of them
+  const wb = fWords.map((el) => el.getBoundingClientRect());
+  const wx0 = Math.min(...wb.map((b) => b.left)) - fr.left - 26, wx1 = Math.max(...wb.map((b) => b.right)) - fr.left + 26;
+  const wy0 = Math.min(...wb.map((b) => b.top)) - fr.top - 14, wy1 = Math.max(...wb.map((b) => b.bottom)) - fr.top + 14;
+  const W = fr.width, H = fr.height;
+  const paths = {};
+  for (const sd of [-1, 1]) { const pts = LINE[sd].map(([a, b]) => [X(a), Y(b)]); const seg = []; let tot = 0;
+    for (let q = 1; q < pts.length; q++) { const L = Math.hypot(pts[q][0] - pts[q - 1][0], pts[q][1] - pts[q - 1][1]); seg.push(L); tot += L; }
+    paths[sd] = { pts, seg, tot }; }
+  for (let i = fp.length - 1; i >= 0; i--) { const p = fp[i]; p.t += dt; p.f += p.vf * dt;
+    const P = paths[p.side]; let a = 1;
+    if (p.ph === 0) {                       // 1. lets go of the rose and drifts down onto her line, beside "Blooming"
+      p.k = Math.min(1, p.k + dt / 1.1); const k = p.k, e = k * k * (3 - 2 * k);
+      const [ex, ey] = P.pts[0];
+      const mx = hx + (ex - hx) * .2, my = ey - (ey - hy) * .1;    // a soft curve, not a straight drop
+      p.x = (1 - e) * (1 - e) * hx + 2 * (1 - e) * e * mx + e * e * ex;
+      p.y = (1 - e) * (1 - e) * hy + 2 * (1 - e) * e * my + e * e * ey;
+      p.r = Math.sin(p.t * 2.4 + p.sw) * .8; a = Math.min(1, k * 3);
+      if (k >= 1) p.ph = 1;
+    } else if (p.ph === 1) {                // 2. rides her line out to the tip, gathering a little speed
+      p.d += (55 + 70 * p.d / P.tot) * u * p.spk * dt;
+      let d = p.d, q = 0; while (q < P.seg.length && d > P.seg[q]) { d -= P.seg[q]; q++; }
+      if (q >= P.seg.length) {               // 3. off the tip: carries on a moment, then falls
+        const n = P.pts.length; const [ax, ay] = P.pts[n - 2], [bx, by] = P.pts[n - 1]; const L = Math.hypot(bx - ax, by - ay);
+        const v = 90 * u * p.spk;
+        p.ph = 2; p.t = 0; p.x = bx; p.y = by; p.vx = (bx - ax) / L * v; p.vy = (by - ay) / L * v;
+        p.fallV = (64 + Math.random() * 18) * u;   // how fast it settles to falling
+        // how far out it must drift to pass beside the words, and the time it has before it reaches them
+        const goal = p.goal = p.side < 0 ? Math.max(14, wx0) : Math.min(W - 14, wx1);
+        const need = Math.max(0, p.side < 0 ? p.x - goal : goal - p.x);
+        const time = Math.max(.8, (wy0 - p.y) / p.fallV);
+        p.drift = p.side * Math.min(42 * u + 12, Math.max(10 * u, need / time * 1.15));   // mostly down, never flung sideways
+      } else {
+        const [ax, ay] = P.pts[q], [bx, by] = P.pts[q + 1]; const k = d / P.seg[q];
+        p.x = ax + (bx - ax) * k; p.y = ay + (by - ay) * k - 3 * u;   // sits just on top of the line
+        p.r = Math.atan2(by - ay, bx - ax) + Math.PI / 2 + Math.sin(p.t * 3 + p.sw) * .25;
+      }
+    } else {                                 // falling: a leaf's sway, rocking as it swings, drifting out past the words
+      const sway = Math.sin(p.t * 2.1 + p.sw);
+      const e = Math.min(1, dt * 1.8);
+      const clear = p.side < 0 ? p.x < p.goal : p.x > p.goal;          // once it is beside the words it simply falls
+      const edge = 16 + p.s, inward = p.x < edge ? (edge - p.x) * 3 : p.x > W - edge ? (W - edge - p.x) * 3 : 0;   // stays on screen on phones
+      p.vx += ((clear ? p.side * 6 * u : p.drift) + inward + sway * 34 * u - p.vx) * e;
+      p.vy += (p.fallV * (1 - .25 * Math.abs(sway)) - p.vy) * e;   // slows a touch at each end of its swing
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.r = p.side * .5 + sway * .7; p.f += p.vf * .4 * dt;
+      a = Math.max(0, Math.min(1, (H - 34 - p.y) / 110));
+      if (p.x > wx0 && p.x < wx1 && p.y > wy0 && p.y < wy1) a *= .15;   // never over the words
+      if (a <= 0 || p.x < -40 || p.x > W + 40) { fp.splice(i, 1); continue; }
+    }
+    drawPetal(fallCtx, p, a);
+  }
+})(0);
+
+addEventListener('resize', () => { actx = fit(air, hero); sctx = fit(sweep, sweep.parentElement); fallCtx = fit(fall, footer); });
+requestAnimationFrame(airLoop);
+
+if (reduced) { $('#rose-still').src = src(loopNames[0]); box.classList.add('open'); }
+else bloom();
+</script>
+</body>
+</html>

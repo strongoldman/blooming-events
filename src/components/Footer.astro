@@ -1,28 +1,180 @@
 ---
+// The footer finale: her round logo writes itself in, a small rose blooms above it, and its petals
+// drift down onto her flowing line beside "Blooming", ride it out to each tip, then fall softly to
+// the sides of the words below. Reduced motion: the logo and the open rose, still.
 import Logo from './Logo.astro';
 import { site } from '../data/site';
+
+const STEP = 2, BLOOM_START = 13, BLOOM_END = 60, LOOP_END = 156;
+const bloom: string[] = [];
+for (let f = BLOOM_START; f <= BLOOM_END; f += STEP) bloom.push(`bloom_${String(f).padStart(3, '0')}`);
+bloom.push(`bloom_${String(BLOOM_END).padStart(3, '0')}`);
+const loop: string[] = [];
+for (let f = BLOOM_END; f < LOOP_END; f += STEP) loop.push(`loop_${String(f).padStart(3, '0')}`);
+const frames = JSON.stringify({ bloom, loop, fps: 24 / STEP });
 ---
-<footer class="on-dark bg-charcoal text-pearl">
-  <div class="mx-auto max-w-[1200px] px-5 py-20 md:px-8">
-    <p class="label text-petal">Let's begin</p>
-    <h2 class="mt-4 text-[clamp(2.6rem,7vw,5.5rem)] font-medium">Your story, <em class="text-petal">beautifully told.</em></h2>
-    <div class="mt-8 flex flex-wrap gap-4">
-      <a href="/contact" class="btn-primary">Plan your event</a>
-      <a href={site.whatsapp} class="btn-ghost" rel="noopener">Chat on WhatsApp</a>
+<footer class="finale on-dark bg-charcoal text-pearl" data-finale data-frames={frames}>
+  <canvas class="fall" data-fall aria-hidden="true"></canvas>
+  <div class="f-rose" aria-hidden="true"><canvas data-f-rose></canvas></div>
+  <div class="f-logo" data-f-logo><Logo tone="light" variant="full" link={false} /></div>
+  <h2 class="f-title">Your story, <em class="text-petal">beautifully told.</em></h2>
+  <div class="ctas">
+    <a href="/contact" class="btn-primary">Plan your event</a>
+    <a href={site.whatsapp} class="btn-ghost" rel="noopener">Chat on WhatsApp</a>
+  </div>
+  <div class="info mx-auto grid max-w-[1200px] gap-8 text-[.95rem] text-mist md:grid-cols-3">
+    <div>
+      <p class="label text-petal">Studio</p>
+      <p class="mt-2">{site.address}<br />Events anywhere in Nigeria</p>
     </div>
-    <div class="mt-20 grid gap-10 border-t border-pearl/15 pt-10 text-[.95rem] text-mist md:grid-cols-3">
-      <div>
-        <Logo tone="light" variant="full" />
-      </div>
-      <div>
-        <p class="label text-petal">Studio</p>
-        <p class="mt-2">{site.address}<br />Events anywhere in Nigeria</p>
-      </div>
-      <div>
-        <p class="label text-petal">Calls, during the day</p>
-        <ul class="mt-2">{site.phones.map((p) => <li><a class="hover:text-pearl" href={`tel:${p.tel}`}>{p.display}</a></li>)}</ul>
-      </div>
+    <div>
+      <p class="label text-petal">Calls, during the day</p>
+      <ul class="mt-2">{site.phones.map((p) => <li><a class="hover:text-pearl" href={`tel:${p.tel}`}>{p.display}</a></li>)}</ul>
     </div>
-    <p class="mt-12 text-[.8rem] text-mist">© {new Date().getFullYear()} Blooming Events · <a href="/privacy" class="underline">Privacy</a></p>
+    <div>
+      <p class="label text-petal">Blooming Events</p>
+      <p class="mt-2">© {new Date().getFullYear()} · <a href="/privacy" class="underline hover:text-pearl">Privacy</a></p>
+    </div>
   </div>
 </footer>
+
+<style>
+  .finale { position: relative; overflow: hidden; text-align: center; padding: 70px 22px 40px; }
+  .finale::after { content: ""; position: absolute; inset: -50%; z-index: 4; pointer-events: none; opacity: .07; animation: grain 1s steps(4) infinite;
+    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+  @keyframes grain { 0% { transform: translate(0,0) } 25% { transform: translate(-4%,3%) } 50% { transform: translate(3%,-5%) } 75% { transform: translate(-2%,4%) } }
+  .fall { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+  .f-rose { position: relative; width: 190px; height: 190px; margin: 0 auto -26px; z-index: 2; }
+  .f-rose canvas { width: 100%; height: 100%; filter: drop-shadow(0 18px 26px rgb(0 0 0 / .5)); }
+  .f-logo { position: relative; z-index: 2; width: min(420px, 82vw); margin: 0 auto; }
+  .f-logo :global(.logo) { width: 100%; display: block; }
+  .f-logo :global(svg) { -webkit-mask-image: linear-gradient(90deg, #000 45%, transparent 55%); mask-image: linear-gradient(90deg, #000 45%, transparent 55%);
+    -webkit-mask-size: 220% 100%; mask-size: 220% 100%; -webkit-mask-position: 100% 0; mask-position: 100% 0; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+  .finale.in .f-logo :global(svg) { animation: write 1.6s cubic-bezier(.45,.05,.3,1) forwards; }
+  @keyframes write { to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+  .f-title { position: relative; z-index: 2; font-size: clamp(2.1rem, 5vw, 4rem); font-weight: 500; margin: 6px 0 22px; }
+  .ctas { position: relative; z-index: 2; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .info { position: relative; z-index: 2; margin-top: 64px; padding-top: 28px; border-top: 1px solid rgb(247 243 238 / .15); }
+  @media (prefers-reduced-motion: reduce) {
+    .finale::after { animation: none; }
+    .f-logo :global(svg) { -webkit-mask: none; mask: none; animation: none; }
+  }
+</style>
+
+<script>
+  import { drawPetal, reducedMotion, lightMode, DPR, type Petal } from '../scripts/particles';
+
+  const footer = document.querySelector<HTMLElement>('[data-finale]');
+  if (footer) {
+    const reduce = reducedMotion(), lite = lightMode();
+    const cfg = JSON.parse(footer.dataset.frames!) as { bloom: string[]; loop: string[]; fps: number };
+    const roseCv = footer.querySelector<HTMLCanvasElement>('[data-f-rose]')!, rctx = roseCv.getContext('2d')!;
+    const fall = footer.querySelector<HTMLCanvasElement>('[data-fall]')!, fctx = fall.getContext('2d')!;
+    const logo = footer.querySelector<HTMLElement>('[data-f-logo]')!;
+    const RS = Math.min(DPR, 1.5);
+    const fitFall = () => { fall.width = footer.clientWidth * RS; fall.height = footer.clientHeight * RS; };
+    const load = (n: string) => new Promise<HTMLImageElement | null>((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = `/rose/sm/${n}.webp`; });
+    const draw = (im: HTMLImageElement | null) => { if (!im) return; rctx.clearRect(0, 0, roseCv.width, roseCv.height); rctx.drawImage(im, 0, 0, roseCv.width, roseCv.height); };
+    const fp: Petal[] = [];
+
+    // her flowing line, measured on the traced artwork (2580 x 1920 units): from beside the lettering out to each tip
+    const LINE: Record<number, [number, number][]> = {
+      [-1]: [[690, 1020], [640, 972], [600, 954], [560, 962], [500, 1000], [445, 1028], [400, 1043], [340, 1051], [280, 1050], [220, 1040], [160, 1016], [100, 992], [40, 961]],
+      [1]: [[1995, 963], [2060, 966], [2120, 958], [2180, 918], [2240, 872], [2280, 848], [2320, 822], [2360, 824], [2420, 834], [2460, 838], [2500, 830], [2520, 808], [2540, 778]],
+    };
+    // the words themselves (the heading's text and each button), not their full-width boxes
+    const h2Range = document.createRange(); h2Range.selectNodeContents(footer.querySelector('.f-title')!);
+    const words: { getBoundingClientRect(): DOMRect }[] = [h2Range, ...footer.querySelectorAll('.ctas > *')];
+
+    let fl0 = 0, onScreen = false, looping = false;
+    const startLoop = () => { if (!looping) { looping = true; requestAnimationFrame(lineLoop); } };
+    const lineLoop = (t: number) => {
+      if (!onScreen && !fp.length) { fl0 = 0; looping = false; fctx.clearRect(0, 0, fall.width, fall.height); return; }   // rests while off screen
+      requestAnimationFrame(lineLoop);
+      const dt = Math.min(0.05, (t - (fl0 || t)) / 1000); fl0 = t;          // seconds since the last frame
+      fctx.clearRect(0, 0, fall.width, fall.height);
+      const fr = footer.getBoundingClientRect();
+      const lr = (logo.querySelector('svg') || logo).getBoundingClientRect(), rr = roseCv.getBoundingClientRect();
+      const u = lr.width / 420;                                               // speeds scale with the logo, so a phone feels like a laptop
+      const X = (v: number) => lr.left - fr.left + (v / 2580) * lr.width, Y = (v: number) => lr.top - fr.top + (v / 1920) * lr.height;
+      const hx = rr.left - fr.left + rr.width / 2, hy = rr.top - fr.top + rr.height * 0.55;
+      const wb = words.map((w) => w.getBoundingClientRect());
+      const wx0 = Math.min(...wb.map((b) => b.left)) - fr.left - 26, wx1 = Math.max(...wb.map((b) => b.right)) - fr.left + 26;
+      const wy0 = Math.min(...wb.map((b) => b.top)) - fr.top - 14, wy1 = Math.max(...wb.map((b) => b.bottom)) - fr.top + 14;
+      const W = fr.width, H = fr.height;
+      const paths: Record<number, { pts: [number, number][]; seg: number[]; tot: number }> = {};
+      for (const sd of [-1, 1]) {
+        const pts = LINE[sd].map(([a, b]) => [X(a), Y(b)] as [number, number]); const seg: number[] = []; let tot = 0;
+        for (let q = 1; q < pts.length; q++) { const L = Math.hypot(pts[q][0] - pts[q - 1][0], pts[q][1] - pts[q - 1][1]); seg.push(L); tot += L; }
+        paths[sd] = { pts, seg, tot };
+      }
+      for (let i = fp.length - 1; i >= 0; i--) {
+        const p = fp[i]; p.t += dt; p.flip += p.vf! * dt;
+        const P = paths[p.side]; let a = 1;
+        if (p.ph === 0) {                       // 1. lets go of the rose and drifts down onto her line, beside "Blooming"
+          p.k = Math.min(1, p.k + dt / 1.1); const k = p.k, e = k * k * (3 - 2 * k);
+          const [ex, ey] = P.pts[0];
+          const mx = hx + (ex - hx) * 0.2, my = ey - (ey - hy) * 0.1;      // a soft curve, not a straight drop
+          p.x = (1 - e) * (1 - e) * hx + 2 * (1 - e) * e * mx + e * e * ex;
+          p.y = (1 - e) * (1 - e) * hy + 2 * (1 - e) * e * my + e * e * ey;
+          p.rot = Math.sin(p.t * 2.4 + p.sw) * 0.8; a = Math.min(1, k * 3);
+          if (k >= 1) p.ph = 1;
+        } else if (p.ph === 1) {                // 2. rides her line out to the tip, gathering a little speed
+          p.d += (55 + (70 * p.d) / P.tot) * u * p.spk * dt;
+          let d = p.d, q = 0; while (q < P.seg.length && d > P.seg[q]) { d -= P.seg[q]; q++; }
+          if (q >= P.seg.length) {               // 3. off the tip: carries on a moment, then falls
+            const n = P.pts.length; const [ax, ay] = P.pts[n - 2], [bx, by] = P.pts[n - 1]; const L = Math.hypot(bx - ax, by - ay);
+            const v = 90 * u * p.spk;
+            p.ph = 2; p.t = 0; p.x = bx; p.y = by; p.vx = ((bx - ax) / L) * v; p.vy = ((by - ay) / L) * v;
+            p.fallV = (64 + Math.random() * 18) * u;
+            // how far out it must drift to pass beside the words, and the time it has before it reaches them
+            p.goal = p.side < 0 ? Math.max(14, wx0) : Math.min(W - 14, wx1);
+            const need = Math.max(0, p.side < 0 ? p.x - p.goal : p.goal - p.x);
+            const time = Math.max(0.8, (wy0 - p.y) / p.fallV);
+            p.drift = p.side * Math.min(42 * u + 12, Math.max(10 * u, (need / time) * 1.15));   // mostly down, never flung sideways
+          } else {
+            const [ax, ay] = P.pts[q], [bx, by] = P.pts[q + 1]; const k = d / P.seg[q];
+            p.x = ax + (bx - ax) * k; p.y = ay + (by - ay) * k - 3 * u;      // sits just on top of the line
+            p.rot = Math.atan2(by - ay, bx - ax) + Math.PI / 2 + Math.sin(p.t * 3 + p.sw) * 0.25;
+          }
+        } else {                                 // falling: a leaf's sway, rocking as it swings, beside the words
+          const sway = Math.sin(p.t * 2.1 + p.sw);
+          const e = Math.min(1, dt * 1.8);
+          const clear = p.side < 0 ? p.x < p.goal : p.x > p.goal;            // once it is beside the words it simply falls
+          const edge = 16 + p.s, inward = p.x < edge ? (edge - p.x) * 3 : p.x > W - edge ? (W - edge - p.x) * 3 : 0;   // stays on screen on phones
+          p.vx! += ((clear ? p.side * 6 * u : p.drift) + inward + sway * 34 * u - p.vx!) * e;
+          p.vy! += (p.fallV * (1 - 0.25 * Math.abs(sway)) - p.vy!) * e;     // slows a touch at each end of its swing
+          p.x += p.vx! * dt; p.y += p.vy! * dt;
+          p.rot = p.side * 0.5 + sway * 0.7; p.flip -= p.vf! * 0.6 * dt;
+          a = Math.max(0, Math.min(1, (H - 34 - p.y) / 110));
+          if (p.x > wx0 && p.x < wx1 && p.y > wy0 && p.y < wy1) a *= 0.15;   // never over the words
+          if (a <= 0 || p.x < -40 || p.x > W + 40) { fp.splice(i, 1); continue; }
+        }
+        drawPetal(fctx, p, a, RS);
+      }
+    };
+
+    let started = false, side = 1;
+    new IntersectionObserver(async ([e]) => {
+      const was = onScreen; onScreen = e.isIntersecting;
+      if (onScreen && !was && started && !reduce) startLoop();
+      if (!onScreen || started) return;
+      started = true; footer.classList.add('in');
+      roseCv.width = roseCv.height = 190 * Math.min(DPR, 2);
+      if (reduce) { draw(await load(cfg.loop[0])); return; }
+      const fb = await Promise.all(cfg.bloom.map(load));
+      const flp = Promise.all(cfg.loop.map(load));
+      for (const im of fb) { draw(im); await new Promise((r) => setTimeout(r, 1000 / cfg.fps)); }
+      const fl = await flp; let j = 0;
+      setInterval(() => { if (onScreen && !document.hidden) { draw(fl[j]); j = (j + 1) % fl.length; } }, 1000 / cfg.fps);
+      fitFall(); addEventListener('resize', fitFall);
+      setInterval(() => {                         // a petal lets go of the rose every so often, left and right in turn
+        if (!onScreen || document.hidden) return;
+        side = -side;
+        fp.push({ side, ph: 0, k: 0, d: 0, spk: 0.85 + Math.random() * 0.4, x: 0, y: 0, vx: 0, vy: 0, t: 0, drift: 0, fallV: 0, goal: 0,
+          rot: Math.random() * 6, flip: Math.random() * 6, vf: 1.6 + Math.random() * 1.6, s: 6 + Math.random() * 5, pal: (Math.random() * 4) | 0, sw: Math.random() * 6 });
+      }, lite ? 650 : 380);
+      startLoop();
+    }, { threshold: 0.2 }).observe(footer);
+  }
+</script>
