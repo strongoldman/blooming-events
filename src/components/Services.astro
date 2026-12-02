@@ -9,7 +9,10 @@ import headTable from '../assets/photos/event-head-table.jpg';
     <div>
       <p class="label text-muted">What we do</p>
       <h2 id="services-h" class="mt-4 text-[clamp(2.6rem,6vw,4.5rem)]">Planned with care, <em class="text-garnet">styled with heart.</em></h2>
-      <ol class="mt-12">
+      <p class="mt-6 max-w-[34ch] font-serif text-[clamp(1.35rem,2.2vw,1.75rem)] leading-[1.35] text-charcoal/80">
+        Every event tells a story. We listen to yours, design it with care and look after every detail, so you can simply live your day.
+      </p>
+      <ol class="mt-10">
         {services.map((s) => (
           <li class="reveal grid grid-cols-[3.2rem_1fr] gap-4 border-t border-charcoal/12 py-7">
             <span class="font-serif text-[1.6rem] text-garnet">{s.n}</span>
