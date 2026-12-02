@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Preview · the rose blooms on arrival (not part of the site yet)</title>
+<style>
+  @import url("../../node_modules/@fontsource/cormorant/400.css");
+  @import url("../../node_modules/@fontsource/cormorant/400-italic.css");
+  @import url("../../node_modules/@fontsource/jost/400.css");
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body { background: radial-gradient(70% 55% at 50% 48%, #F7E3DF 0%, #EFE8E1 62%); color: #26272C; font-family: Jost, system-ui, sans-serif; overflow-x: hidden; }
+  .note { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); font-size: 11px; background: #fff9; padding: 4px 12px; border-radius: 99px; color: #5E595D; z-index: 10; }
+  .hero { position: relative; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding-top: 9vh; text-align: center; overflow: hidden; }
+  h1 { font-family: Cormorant, serif; font-weight: 400; font-size: clamp(40px, 5.4vw, 72px); line-height: 1.02; position: relative; z-index: 3;
+    opacity: 0; transform: translateY(14px); animation: rise 1.2s .2s cubic-bezier(.2,.8,.2,1) forwards; }
+  h1 em { color: #8E1B2E; }
+  @keyframes rise { to { opacity: 1; transform: none; } }
+  .stage { position: relative; width: min(56vh, 84vw, 620px); aspect-ratio: 1; margin-top: 1vh; z-index: 2; }
+  .glow { position: absolute; inset: 6%; border-radius: 50%; background: radial-gradient(circle, rgb(255 120 140 / .5), rgb(255 190 170 / .16) 45%, transparent 68%);
+    filter: blur(34px); opacity: 0; transform: scale(.6); transition: opacity 2s ease, transform 2.6s cubic-bezier(.2,.8,.2,1); }
+  .glow.on { opacity: 1; transform: scale(1); animation: pulse 6s 2.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(1.12); opacity: .8; } }
+  #rose { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 30px 36px rgb(90 10 25 / .28)); }
+  #air { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+  .sub { margin-top: 1.5vh; color: #5E595D; max-width: 46ch; position: relative; z-index: 3; opacity: 0; animation: rise 1s 2.4s forwards; }
+  .replay { margin-top: 18px; position: relative; z-index: 5; border: 1px solid #26272C; background: none; border-radius: 99px; padding: 10px 22px; font: inherit; cursor: pointer; }
+  .loading { position: absolute; inset: 0; display: grid; place-items: center; font-family: Cormorant, serif; font-style: italic; color: #8E1B2E; font-size: 20px; }
+</style>
+</head>
+<body>
+<div class="note">Preview only · not on the website yet</div>
+<section class="hero">
+  <canvas id="air" aria-hidden="true"></canvas>
+  <h1>Turning moments <em>into memories.</em></h1>
+  <div class="stage">
+    <div class="glow" id="glow"></div>
+    <canvas id="rose" aria-label="A red rose blooming"></canvas>
+    <div class="loading" id="loading">opening…</div>
+  </div>
+  <p class="sub">We curate exquisite events where elegance meets artistry, in Benin City and anywhere in Nigeria.</p>
+  <button class="replay" id="replay">Watch it bloom again</button>
+</section>
+
+<script>
+  const STEP = 2, BLOOM_END = 60, LOOP_END = 156, FPS = 24 / STEP;
+  const bloomFrames = []; for (let f = 13; f <= BLOOM_END; f += STEP) bloomFrames.push(`frames/rose/bloom_${String(f).padStart(3, '0')}.webp`);
+  bloomFrames.push(`frames/rose/bloom_${String(BLOOM_END).padStart(3, '0')}.webp`);
+  const loopFrames = []; for (let f = BLOOM_END; f < LOOP_END; f += STEP) loopFrames.push(`frames/rose/loop_${String(f).padStart(3, '0')}.webp`);
+  const load = (src) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+
+  const cv = document.getElementById('rose'), ctx = cv.getContext('2d');
+  const air = document.getElementById('air'), actx = air.getContext('2d');
+  const DPR = Math.min(2, devicePixelRatio || 1);
+  const fit = () => {
+    const r = cv.getBoundingClientRect(); cv.width = r.width * DPR; cv.height = r.height * DPR;
+    air.width = innerWidth * DPR; air.height = document.querySelector('.hero').offsetHeight * DPR;
+  };
+  addEventListener('resize', fit); fit();
+  const draw = (im) => { if (!im) return; ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(im, 0, 0, cv.width, cv.height); };
+
+  // ---------------- petals carried on a breeze, released as the rose opens
+  const PAL = [['#3E0309', '#8A0C20', '#C8324A'], ['#5C0613', '#A3142B', '#D9475E'], ['#4A0510', '#9C1428', '#E0607A']];
+  const petals = [];
+  let bloomProgress = 0;                                 // 0 bud .. 1 open
+  function release(n, burst) {
+    const s = cv.getBoundingClientRect(), h = document.querySelector('.hero').getBoundingClientRect();
+    const cx = s.left - h.left + s.width / 2, cy = s.top - h.top + s.height * 0.5, R = s.width * 0.36 * Math.max(.35, bloomProgress);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const speed = (burst ? 0.9 : 0.45) + Math.random() * (burst ? 1.4 : 0.6);
+      petals.push({ x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R * 0.8, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed * 0.6 - (0.5 + Math.random() * 0.7),
+        rot: Math.random() * 6.28, vr: (Math.random() - .5) * .05, flip: Math.random() * 6.28, vf: .02 + Math.random() * .035,
+        s: 7 + Math.random() * 9, pal: Math.floor(Math.random() * 3), life: 0, max: 380 + Math.random() * 260, seed: Math.random() * 100 });
+    }
+  }
+  function drawPetal(p, alpha) {
+    const flipX = Math.cos(p.flip);
+    actx.save(); actx.translate(p.x * DPR, p.y * DPR); actx.rotate(p.rot);
+    actx.scale(DPR * (0.25 + 0.75 * Math.abs(flipX)), DPR * (0.8 + 0.2 * Math.abs(Math.sin(p.flip * .7))));
+    actx.globalAlpha = alpha;
+    const s = p.s, c = PAL[p.pal], g = actx.createRadialGradient(0, s * .8, s * .1, 0, 0, s * 1.3);
+    g.addColorStop(0, c[0]); g.addColorStop(.5, c[1]); g.addColorStop(1, flipX > 0 ? c[2] : c[1]);
+    actx.fillStyle = g; actx.beginPath(); actx.moveTo(0, s);
+    actx.bezierCurveTo(s * .95, s * .45, s * .8, -s * .85, 0, -s * .92); actx.bezierCurveTo(-s * .8, -s * .85, -s * .95, s * .45, 0, s); actx.fill();
+    actx.restore();
+  }
+  let last = 0, t0 = performance.now(), emitAcc = 0;
+  function airTick(t) {
+    requestAnimationFrame(airTick);
+    if (t - last < 30) return;                           // same speed on any screen
+    const dt = Math.min(80, t - (last || t)); last = t; emitAcc += dt;
+    if (bloomProgress >= 1 && emitAcc > 650) { emitAcc = 0; release(1, false); }   // a gentle trickle once open
+    actx.clearRect(0, 0, air.width, air.height);
+    const time = (t - t0) / 1000;
+    for (let i = petals.length - 1; i >= 0; i--) {
+      const p = petals[i]; p.life += dt / 16.7;
+      // the breeze: a slow sideways current plus a little swirl; the air slows the petal down
+      const breeze = Math.sin(time * 0.6 + p.seed) * 0.35 + 0.25;
+      const swirl = Math.sin(p.y * 0.012 + time + p.seed) * 0.25;
+      p.vx = p.vx * 0.985 + (breeze + swirl) * 0.04;
+      p.vy = p.vy * 0.985 - 0.006 + Math.cos(p.x * 0.01 + time * .8 + p.seed) * 0.01;   // carried slightly upward
+      p.x += p.vx * 2; p.y += p.vy * 2; p.rot += p.vr * 2; p.flip += p.vf * 2;
+      const k = p.life / p.max, alpha = Math.min(1, p.life / 25) * (k > .7 ? (1 - k) / .3 : 1);
+      drawPetal(p, Math.max(0, alpha));
+      if (k >= 1 || p.y < -40 || p.x < -60 || p.x > innerWidth + 60) petals.splice(i, 1);
+    }
+  }
+
+  // ---------------- the bloom, then breathing forever
+  let timer = null;
+  async function start() {
+    clearInterval(timer); petals.length = 0; bloomProgress = 0;
+    const glow = document.getElementById('glow'); glow.classList.remove('on');
+    const bloom = await Promise.all(bloomFrames.map(load));
+    document.getElementById('loading')?.remove();
+    const loop = Promise.all(loopFrames.map(load));
+    let i = 0;
+    draw(bloom[0]);
+    await new Promise((r) => setTimeout(r, 350));
+    glow.classList.add('on');
+    await new Promise((res) => {
+      timer = setInterval(() => {
+        draw(bloom[i]); bloomProgress = i / (bloom.length - 1);
+        if (i > bloom.length * 0.35 && i % 2 === 0) release(i > bloom.length * .8 ? 4 : 2, true);   // petals lift off as it opens
+        if (++i >= bloom.length) { clearInterval(timer); release(10, true); res(); }
+      }, 1000 / FPS);
+    });
+    const lp = await loop; let j = 0;
+    timer = setInterval(() => { draw(lp[j]); j = (j + 1) % lp.length; }, 1000 / FPS);
+  }
+  document.getElementById('replay').addEventListener('click', start);
+  requestAnimationFrame(airTick);
+  start();
+</script>
+</body>
+</html>
