@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Preview · petal to logbook (not part of the site)</title>
+<style>
+  @import url("../../node_modules/@fontsource/cormorant/400.css");
+  @import url("../../node_modules/@fontsource/cormorant/400-italic.css");
+  @import url("../../node_modules/@fontsource/jost/400.css");
+  :root { --pearl:#F7F3EE; --linen:#EFE8E1; --charcoal:#26272C; --garnet:#8E1B2E; --rose:#B4233A; --muted:#5E595D; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--linen); color: var(--charcoal); font-family: Jost, system-ui, sans-serif; overflow: hidden; }
+  .screen { position: fixed; inset: 0; display: grid; place-items: center; transition: opacity .8s ease; }
+  .hidden { opacity: 0; pointer-events: none; }
+  .label { font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
+  .note { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); font-size: 12px; background: #fff8; padding: 4px 10px; border-radius: 99px; z-index: 50; color: var(--muted); }
+
+  /* 1. the rose */
+  #rose-screen { background: var(--linen); text-align: center; }
+  .rose-wrap { position: relative; width: min(78vmin, 560px); aspect-ratio: 1; margin: 18px auto 0; }
+  .rose-wrap img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 30px 40px rgb(80 10 20 / .25)); }
+  .zones { position: absolute; inset: 0; }
+  .zones path { fill: transparent; cursor: pointer; transition: fill .3s; }
+  .zones path:hover { fill: rgb(242 184 191 / .25); }
+  .tag { position: absolute; transform: translate(-50%, -50%); background: rgb(239 232 225 / .9); padding: 8px 12px; border-radius: 99px; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--garnet); pointer-events: none; }
+  h1 { font-family: Cormorant, serif; font-weight: 400; font-size: clamp(34px, 6vw, 64px); margin: 10px 0 0; line-height: 1; }
+  h1 em { color: var(--garnet); }
+  #unfold { position: fixed; z-index: 40; border-radius: 50%; background: radial-gradient(circle, #B4233A 0%, #8E1B2E 60%, #5C0613 100%); width: 10px; height: 10px; transform: translate(-50%, -50%) scale(0); pointer-events: none; }
+  #unfold.go { transition: transform 1s cubic-bezier(.7,0,.3,1), opacity .7s ease .9s; transform: translate(-50%, -50%) scale(400); opacity: 0; }
+
+  /* 2. the book */
+  #book-screen { background: radial-gradient(120% 90% at 50% 45%, #EAE2D9 0%, #E2D9CE 70%, #D8CEC2 100%); }
+  .stage { position: relative; width: min(100vw, calc(100vh * 1600 / 1100)); aspect-ratio: 1600 / 1100; }
+  .stage canvas { width: 100%; height: 100%; display: block;
+    -webkit-mask-image: radial-gradient(ellipse 75% 75% at 50% 50%, #000 70%, transparent 100%); mask-image: radial-gradient(ellipse 75% 75% at 50% 50%, #000 70%, transparent 100%); }
+  .hint { position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); font-family: Cormorant, serif; font-style: italic; font-size: 22px; color: var(--garnet); opacity: 0; transition: opacity .6s; pointer-events: none; }
+  .hint.on { opacity: 1; animation: pulse 2.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .45; } }
+  .tapzone { position: absolute; inset: 8% 18%; cursor: pointer; }
+  /* page overlays, projected onto the rendered paper with matrix3d */
+  .page { position: absolute; left: 0; top: 0; transform-origin: 0 0; opacity: 0; transition: opacity .7s ease; pointer-events: none; }
+  .page.on { opacity: 1; pointer-events: auto; }
+  .page.left { padding: 9% 10%; display: flex; flex-direction: column; mix-blend-mode: multiply; }
+  .page.left .kicker { font-size: 13px; letter-spacing: .24em; text-transform: uppercase; color: #7A5A3A; }
+  .page.left h2 { font-family: Cormorant, serif; font-weight: 400; font-style: italic; font-size: 54px; line-height: 1.05; margin: 26px 0 0; color: #3A1418; }
+  .page.left p { font-family: Cormorant, serif; font-size: 30px; line-height: 1.45; color: #3B2A22; margin: 24px 0 0; }
+  .page.left .folio { margin-top: auto; font-family: Cormorant, serif; font-style: italic; font-size: 24px; color: #7A5A3A; text-align: center; }
+  .page.right { overflow: hidden; }
+  .page.right video { width: 100%; height: 100%; object-fit: cover; display: block;
+    -webkit-mask-image: radial-gradient(ellipse 72% 76% at 50% 50%, #000 62%, transparent 100%); mask-image: radial-gradient(ellipse 72% 76% at 50% 50%, #000 62%, transparent 100%); }
+  .page.right::after { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply;
+    background: linear-gradient(90deg, rgb(90 60 30 / .35), transparent 12%), radial-gradient(circle at 30% 20%, rgb(176 138 85 / .18), transparent 40%); }
+  .controls { position: absolute; left: 50%; bottom: 2%; transform: translateX(-50%); display: flex; gap: 14px; align-items: center; opacity: 0; transition: opacity .6s; }
+  .controls.on { opacity: 1; }
+  .controls button { width: 46px; height: 46px; border-radius: 99px; border: 1px solid #26272C40; background: #F7F3EEcc; font-size: 22px; cursor: pointer; }
+  .controls span { font-family: Cormorant, serif; font-style: italic; font-size: 20px; color: var(--muted); }
+  .back { position: fixed; top: 14px; left: 16px; z-index: 30; border: 0; background: none; font-size: 14px; color: var(--muted); cursor: pointer; text-decoration: underline; }
+  .turning { animation: turn .7s ease; }
+  @keyframes turn { 0% { opacity: 1; } 45% { opacity: 0; } 55% { opacity: 0; } 100% { opacity: 1; } }
+</style>
+</head>
+<body>
+<div class="note">Preview only · not added to the website yet</div>
+
+<!-- 1. the rose -->
+<section id="rose-screen" class="screen">
+  <div>
+    <p class="label">Event planning and styling · Benin City</p>
+    <div class="rose-wrap">
+      <img src="../blender/renders/open_v9_cycles.png" alt="Blooming rose" />
+      <svg class="zones" viewBox="0 0 400 400" id="zones"></svg>
+    </div>
+    <h1>Turning moments <em>into memories.</em></h1>
+    <p class="label" style="margin-top:14px">Tap a petal to see our work · try Tributes</p>
+  </div>
+</section>
+<div id="unfold"></div>
+
+<!-- 2. the book -->
+<section id="book-screen" class="screen hidden">
+  <button class="back" id="back">← Back to the rose</button>
+  <div class="stage" id="stage">
+    <canvas id="cv" width="1280" height="880"></canvas>
+    <div class="tapzone" id="tap" aria-label="Open the Tributes book" role="button" tabindex="0"></div>
+    <div class="page left" id="pl"></div>
+    <div class="page right" id="pr"><video id="vid" muted playsinline loop></video></div>
+    <div class="hint" id="hint">Tap the book to open it</div>
+    <div class="controls" id="ctl"><button id="prev" aria-label="Previous page">‹</button><span id="count">1 of 3</span><button id="next" aria-label="Next page">›</button></div>
+  </div>
+</section>
+
+<script>
+  const BOOK = {"left":[[0.1176,0.1479],[0.4587,0.1479],[0.4524,0.8553],[0.0594,0.8553]],"right":[[0.5413,0.1479],[0.8824,0.1479],[0.9406,0.8553],[0.5476,0.8553]]};
+  const SPREADS = [
+    { title: 'A life, beautifully remembered', text: 'When you say goodbye to someone you love, every detail should feel like them. Blooming Events quietly takes care of the planning, so your family can be present for one another.', video: '../../public/media/tributes/walk-arrival.mp4' },
+    { title: 'Their story, told with care', text: 'Portraits, tribute walls and keepsake displays let every guest pause and remember. We design each one around the photographs and words your family chooses.', video: '../../public/media/tributes/walk-tributes.mp4' },
+    { title: 'A gathering that feels like home', text: 'From the ceiling to the last place setting, we create a calm, beautiful space for family and friends to celebrate a life well lived. Whenever you are ready, we are ready to help.', video: '../../public/media/tributes/reception.mp4' },
+  ];
+  const INTRO = [...Array.from({ length: 20 }, (_, i) => 1 + i * 2), 40];
+  const OPEN = Array.from({ length: 26 }, (_, i) => 42 + i * 2);
+  const src = (f) => `frames/tributes/f${String(f).padStart(3, '0')}.webp`;
+
+  // rose tap zones: four quarters, Tributes is live in this preview
+  const names = ['Weddings', 'Birthdays', 'Engagements', 'Tributes'];
+  const zones = document.getElementById('zones'), wrap = document.querySelector('.rose-wrap');
+  names.forEach((n, i) => {
+    const c = i * 90 + 22.5, a0 = (c - 45) * Math.PI / 180, a1 = (c + 45) * Math.PI / 180, r = 200;
+    const p = (a) => `${200 + r * Math.sin(a)} ${200 - r * Math.cos(a)}`;
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', `M200 200 L${p(a0)} A${r} ${r} 0 0 1 ${p(a1)} Z`);
+    path.addEventListener('click', (e) => n === 'Tributes' ? unfold(e) : alert(`${n}: album coming soon (preview uses Tributes)`));
+    zones.appendChild(path);
+    const t = document.createElement('span'); t.className = 'tag'; t.textContent = n;
+    t.style.left = `${50 + 52 * Math.sin(c * Math.PI / 180)}%`; t.style.top = `${50 - 52 * Math.cos(c * Math.PI / 180)}%`;
+    wrap.appendChild(t);
+  });
+
+  // preload frames
+  const imgs = {};
+  [...INTRO, ...OPEN].forEach((f) => { const im = new Image(); im.src = src(f); imgs[f] = im; });
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const draw = (f) => { const im = imgs[f]; if (im.complete) ctx.drawImage(im, 0, 0, cv.width, cv.height); };
+  const play = (list, fps, done) => { let i = 0; const t = setInterval(() => { draw(list[i++]); if (i >= list.length) { clearInterval(t); done && done(); } }, 1000 / fps); };
+
+  function unfold(e) {
+    const u = document.getElementById('unfold');
+    u.style.left = e.clientX + 'px'; u.style.top = e.clientY + 'px';
+    u.classList.remove('go'); void u.offsetWidth; u.classList.add('go');
+    setTimeout(() => {
+      document.getElementById('rose-screen').classList.add('hidden');
+      document.getElementById('book-screen').classList.remove('hidden');
+      draw(INTRO[0]);
+      play(INTRO, 12, () => document.getElementById('hint').classList.add('on'));
+    }, 900);
+  }
+
+  // map an element onto a quad (fractions of the stage) with a homography
+  function fit(el, quad) {
+    const st = document.getElementById('stage').getBoundingClientRect();
+    const P = quad.map(([x, y]) => [x * st.width, y * st.height]);
+    const w = Math.hypot(P[1][0] - P[0][0], P[1][1] - P[0][1]), h = Math.hypot(P[3][0] - P[0][0], P[3][1] - P[0][1]);
+    const base = 620, bw = base, bh = base * h / w;
+    el.style.width = bw + 'px'; el.style.height = bh + 'px';
+    const H = homography([[0, 0], [bw, 0], [bw, bh], [0, bh]], P);
+    el.style.transform = `matrix3d(${H[0]},${H[3]},0,${H[6]},${H[1]},${H[4]},0,${H[7]},0,0,1,0,${H[2]},${H[5]},0,1)`;
+  }
+  function homography(s, d) {
+    const A = [], b = [];
+    for (let i = 0; i < 4; i++) {
+      const [x, y] = s[i], [u, v] = d[i];
+      A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u);
+      A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v);
+    }
+    const n = 8;
+    for (let c = 0; c < n; c++) {
+      let m = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[m][c])) m = r;
+      [A[c], A[m]] = [A[m], A[c]]; [b[c], b[m]] = [b[m], b[c]];
+      for (let r = 0; r < n; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k < n; k++) A[r][k] -= f * A[c][k]; b[r] -= f * b[c]; }
+    }
+    return [...b.map((v, i) => v / A[i][i]), 1];
+  }
+
+  let spread = 0, opened = false;
+  const pl = document.getElementById('pl'), pr = document.getElementById('pr'), vid = document.getElementById('vid');
+  function showSpread(i, turning) {
+    spread = i;
+    const s = SPREADS[i];
+    const apply = () => {
+      pl.innerHTML = `<span class="kicker">Blooming Events ✦ Tributes</span><h2>${s.title}</h2><p>${s.text}</p><span class="folio">${i + 1}</span>`;
+      vid.src = s.video; vid.play().catch(() => {});
+      document.getElementById('count').textContent = `${i + 1} of ${SPREADS.length}`;
+    };
+    if (turning) { pl.classList.add('turning'); pr.classList.add('turning'); setTimeout(apply, 330); setTimeout(() => { pl.classList.remove('turning'); pr.classList.remove('turning'); }, 720); }
+    else apply();
+  }
+  function open() {
+    if (opened) return; opened = true;
+    document.getElementById('hint').classList.remove('on');
+    play(OPEN, 12, () => {
+      fit(pl, BOOK.left); fit(pr, BOOK.right);
+      showSpread(0);
+      pl.classList.add('on'); pr.classList.add('on'); document.getElementById('ctl').classList.add('on');
+      document.getElementById('tap').style.display = 'none';
+    });
+  }
+  document.getElementById('tap').addEventListener('click', open);
+  document.getElementById('next').addEventListener('click', () => showSpread((spread + 1) % SPREADS.length, true));
+  document.getElementById('prev').addEventListener('click', () => showSpread((spread + SPREADS.length - 1) % SPREADS.length, true));
+  addEventListener('resize', () => { if (opened) { fit(pl, BOOK.left); fit(pr, BOOK.right); } });
+  document.getElementById('back').addEventListener('click', () => location.reload());
+</script>
+</body>
+</html>
