@@ -116,7 +116,15 @@ const frames = JSON.stringify({ bloom, loop, fps: 24 / STEP });
     const S = lite ? 1 : 0.75;                                     // canvas resolution scale
     const petals: Petal[] = [];
     let bloomProgress = 0, W = 0, H = 0;
-    const size = () => { W = section.clientWidth; H = section.clientHeight; air.width = W * S * Math.min(DPR, 1.5); air.height = H * S * Math.min(DPR, 1.5); };
+    // Positions of the rose and the headline inside the petal canvas. They only change when the layout does,
+    // so they are measured on resize instead of every frame (reading layout 60 times a second made taps lag).
+    let rose = { cx: 0, cy: 0, w: 0 }, calm: number[] | null = null;
+    const measure = () => {
+      const a0 = air.getBoundingClientRect(), b = box.getBoundingClientRect(), hb = section.querySelector('h1')?.getBoundingClientRect();
+      rose = { cx: b.left - a0.left + b.width / 2, cy: b.top - a0.top + b.height * 0.5, w: b.width };
+      calm = hb ? [hb.left - a0.left - 24, hb.right - a0.left + 24, hb.top - a0.top - 18, hb.bottom - a0.top + 18] : null;
+    };
+    const size = () => { W = section.clientWidth; H = section.clientHeight; air.width = W * S * Math.min(DPR, 1.5); air.height = H * S * Math.min(DPR, 1.5); measure(); };
     const RS = () => S * Math.min(DPR, 1.5);
     const scaleF = () => Math.min(1.35, Math.max(0.38, innerWidth / 1300));
     const countF = () => Math.min(1.4, Math.max(0.8, (innerWidth * innerHeight) / (1400 * 900)));
@@ -128,8 +136,7 @@ const frames = JSON.stringify({ bloom, loop, fps: 24 / STEP });
     const rnd = (a: number, b: number) => a + Math.random() * (b - a);
     let turn = 1;
     const release = (n: number, burst: boolean) => {
-      const a0 = air.getBoundingClientRect(), b = box.getBoundingClientRect();
-      const cx = b.left - a0.left + b.width / 2, cy = b.top - a0.top + b.height * 0.5, R = b.width * 0.36 * Math.max(0.35, bloomProgress);
+      const { cx, cy } = rose, R = rose.w * 0.36 * Math.max(0.35, bloomProgress);
       for (let i = 0; i < n; i++) {
         const side = (turn = -turn);
         const th = rnd(-1.05, 0.75);                                   // where on the rim it lets go (0 = level with the heart)
@@ -142,8 +149,13 @@ const frames = JSON.stringify({ bloom, loop, fps: 24 / STEP });
           s: (6 + Math.random() * 11) * (0.75 + 0.25 * Math.min(1, scaleF())), pal: Math.floor(Math.random() * 3), t: 0, max: T * 1.25 });
       }
     };
-    const h1 = section.querySelector('h1');
-    let last = 0, emitAcc = 0, running = true;
+    // The breeze only runs while the hero is on screen and the tab is visible.
+    let last = 0, emitAcc = 0, running = false, inView = true;
+    const wake = () => {
+      const should = inView && !document.hidden;
+      if (should && !running) { running = true; last = 0; requestAnimationFrame(airTick); }
+      else if (!should) running = false;
+    };
     const airTick = (t: number) => {
       if (!running) return;
       requestAnimationFrame(airTick);
@@ -154,8 +166,7 @@ const frames = JSON.stringify({ bloom, loop, fps: 24 / STEP });
       const rs = RS();
       actx.clearRect(0, 0, air.width, air.height);
       // the calm zone: petals fade to a whisper behind the headline so it always reads
-      const a0 = air.getBoundingClientRect(), hb = h1?.getBoundingClientRect();
-      const q = hb ? [hb.left - a0.left - 24, hb.right - a0.left + 24, hb.top - a0.top - 18, hb.bottom - a0.top + 18] : null;
+      const q = calm;
       for (let i = petals.length - 1; i >= 0; i--) {
         const p = petals[i]; p.t += ds;
         const e = Math.min(1, ds * 0.9);
@@ -197,14 +208,17 @@ const frames = JSON.stringify({ bloom, loop, fps: 24 / STEP });
       });
       tour(500);                                                  // then show the rose is a menu
       const lp = await loopP; let j = 0;
-      setInterval(() => { if (!document.hidden) { draw(lp[j]); j = (j + 1) % lp.length; } }, 1000 / cfg.fps);
+      setInterval(() => { if (inView && !document.hidden) { draw(lp[j]); j = (j + 1) % lp.length; } }, 1000 / cfg.fps);
     }
 
     if (reduce) { glow.classList.add('on'); tour(800); }
     else {
-      addEventListener('resize', () => { size(); fitRose(); });
-      requestAnimationFrame(airTick);
-      document.addEventListener('visibilitychange', () => { running = !document.hidden; last = 0; if (running) requestAnimationFrame(airTick); });
+      let rz = 0;
+      addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { size(); fitRose(); }); });
+      document.fonts?.ready.then(measure);                           // the headline settles once its font arrives
+      new IntersectionObserver(([en]) => { inView = en.isIntersecting; wake(); }).observe(section);
+      document.addEventListener('visibilitychange', wake);
+      wake();
       bloom();
     }
 
@@ -226,7 +240,7 @@ const frames = JSON.stringify({ bloom, loop, fps: 24 / STEP });
       const N = lite ? 260 : Math.min(800, Math.floor((innerWidth * innerHeight) / 1700));
       const maxR = Math.hypot(innerWidth, innerHeight);
       const ps: Petal[] = Array.from({ length: N }, () => ({ x: ox, y: oy, ang: Math.random() * 6.28, sp: 2 + Math.random() * 9, rot: Math.random() * 6.28, flip: Math.random() * 6.28, s: 9 + Math.random() * 20, pal: Math.floor(Math.random() * 4), delay: Math.random() * 0.25 }));
-      await tween(lite ? 700 : 1100, (k) => {
+      await tween(lite ? 420 : 600, (k) => {
         sctx.clearRect(0, 0, storm.width, storm.height);
         for (const p of ps) {
           const kk = Math.max(0, Math.min(1, (k - p.delay) / (1 - p.delay)));

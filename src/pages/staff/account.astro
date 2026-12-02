@@ -1,0 +1,64 @@
+---
+// "My account": change your own password. Uses Better Auth's change-password endpoint
+// (checks the current password, has the attempt limit) and signs out every other device.
+import Staff from '../../layouts/Staff.astro';
+import { PASSWORD_MIN, PASSWORD_MAX } from '../../lib/auth';
+
+export const prerender = false;
+
+const user = Astro.locals.user;
+if (!user) return Astro.redirect('/staff/login?next=/staff/account', 303);
+---
+<Staff title="My account">
+  <div class="max-w-md">
+    <p class="eyebrow">My account</p>
+    <h1 class="title">Change <em>password</em></h1>
+    <p class="mt-2 text-muted">Signed in as <strong class="text-charcoal">{user.email}</strong>.</p>
+    <p class="note-ok mt-5 hidden" data-ok role="status">Password changed. Other phones and computers were signed out.</p>
+    <form class="sheet mt-6 space-y-5 p-5 md:p-7" data-pw novalidate>
+      <input type="email" name="username" value={user.email} autocomplete="username" hidden readonly />
+      <div>
+        <label class="flabel" for="current">Current password</label>
+        <input class="field" id="current" name="current" type="password" autocomplete="current-password" required maxlength={PASSWORD_MAX} />
+      </div>
+      <div>
+        <label class="flabel" for="password">New password</label>
+        <input class="field" id="password" name="password" type="password" autocomplete="new-password" required maxlength={PASSWORD_MAX} />
+        <p class="mt-1.5 text-[.85rem] text-muted">At least {PASSWORD_MIN} characters.</p>
+      </div>
+      <div>
+        <label class="flabel" for="confirm">Type the new one again</label>
+        <input class="field" id="confirm" name="confirm" type="password" autocomplete="new-password" required maxlength={PASSWORD_MAX} />
+      </div>
+      <p class="note-warn hidden" data-error role="alert"></p>
+      <button class="btn-dark w-full" type="submit">Change password</button>
+    </form>
+  </div>
+</Staff>
+
+<script define:vars={{ MIN: PASSWORD_MIN }}>
+  const form = document.querySelector('[data-pw]');
+  const err = form.querySelector('[data-error]');
+  const ok = document.querySelector('[data-ok]');
+  const btn = form.querySelector('button[type=submit]');
+  const show = (t) => { err.textContent = t; err.classList.toggle('hidden', !t); };
+  let busy = false;
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (busy) return;
+    const v = (n) => form.elements.namedItem(n).value;
+    if (!v('current')) return show('Type your current password.');
+    if (v('password').length < MIN) return show(`Use at least ${MIN} characters for the new password.`);
+    if (v('password') !== v('confirm')) return show('The two new passwords don\'t match.');
+    busy = true; btn.disabled = true; show(''); ok.classList.add('hidden');
+    try {
+      const res = await fetch('/api/auth/change-password', {
+        method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin',
+        body: JSON.stringify({ currentPassword: v('current'), newPassword: v('password'), revokeOtherSessions: true }),
+      });
+      if (res.ok) { form.reset(); ok.classList.remove('hidden'); }
+      else show(res.status === 429 ? 'Too many tries. Wait a few minutes.' : res.status === 400 || res.status === 401 ? 'Your current password is not right.' : 'Could not change it right now. Try again.');
+    } catch { show('No connection. Check your internet and try again.'); }
+    busy = false; btn.disabled = false;
+  });
+</script>

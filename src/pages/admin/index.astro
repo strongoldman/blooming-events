@@ -1,0 +1,200 @@
+---
+// Team page (admin only): see who has access, invite someone with a one-use link, remove someone.
+// The middleware already sends non-admins away; every action below checks the role again on the server.
+import { and, asc, desc, eq, gt, isNull, max, sql } from 'drizzle-orm';
+import { z } from 'zod';
+import Staff from '../../layouts/Staff.astro';
+import { db, schema } from '../../lib/db';
+import { ROLES } from '../../lib/auth';
+import { fmtDateTime, ago, newToken, hashToken, initials } from '../../lib/staff';
+
+export const prerender = false;
+
+const me = Astro.locals.user;
+if (!me) return Astro.redirect('/staff/login?next=/admin', 303);
+if (me.role !== 'admin') return Astro.redirect('/staff?denied=1', 303);
+const d = db();
+if (!d) return new Response('The database is not connected.', { status: 503 });
+const U = schema.users, I = schema.staffInvites;
+const INVITE_DAYS = 7;
+
+const Invite = z.object({
+  name: z.string().trim().min(1, 'Add their name.').max(80, 'Keep the name under 80 characters.'),
+  email: z.string().trim().toLowerCase().pipe(z.email('Check the email address, for example name@gmail.com.')),
+  role: z.enum(ROLES, { error: 'Choose a role.' }),
+});
+
+let error = '';
+let created: { name: string; email: string; link: string; expires: Date } | null = null;
+let done = Astro.url.searchParams.get('done') ?? '';
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData().catch(() => null);
+  const action = form?.get('action');
+
+  if (action === 'invite') {
+    const parsed = Invite.safeParse({ name: form?.get('name') ?? '', email: form?.get('email') ?? '', role: form?.get('role') ?? '' });
+    if (!parsed.success) error = parsed.error.issues[0]?.message ?? 'Check the form.';
+    else {
+      const v = parsed.data;
+      const [member] = await d.select({ id: U.id }).from(U).where(eq(U.email, v.email)).limit(1);
+      if (member) error = 'That email is already on the team.';
+      else {
+        const token = newToken();
+        const expires = new Date(Date.now() + INVITE_DAYS * 86_400_000);
+        // one live invite per email: an older unused link stops working
+        await d.batch([
+          d.update(I).set({ revokedAt: new Date() }).where(and(eq(I.email, v.email), isNull(I.usedAt), isNull(I.revokedAt))),
+          d.insert(I).values({ email: v.email, name: v.name, role: v.role, tokenHash: hashToken(token), invitedBy: me.id, expiresAt: expires }),
+        ]);
+        created = { name: v.name, email: v.email, link: `${Astro.url.origin}/staff/join?token=${token}`, expires };
+      }
+    }
+  } else if (action === 'revoke') {
+    const id = String(form?.get('id') ?? '');
+    if (/^[0-9a-f-]{36}$/.test(id)) await d.update(I).set({ revokedAt: new Date() }).where(and(eq(I.id, id), isNull(I.usedAt), isNull(I.revokedAt)));
+    return Astro.redirect('/admin?done=revoked', 303);
+  } else if (action === 'remove') {
+    const id = String(form?.get('id') ?? '');
+    if (id === me.id) error = 'You can\'t remove yourself. Another admin would have to do it.';
+    else {
+      // one statement, so two admins can never remove each other at the same moment and leave nobody in charge
+      const gone = await d.delete(U).where(and(eq(U.id, id),
+        sql`(${U.role} <> 'admin' or (select count(*) from ${U} where ${U.role} = 'admin') > 1)`)).returning({ name: U.name });
+      if (!gone.length) error = 'That person could not be removed (the last admin always stays).';
+      else return Astro.redirect('/admin?done=removed', 303);
+    }
+  } else {
+    error = 'Something went wrong. Reload the page and try again.';
+  }
+  if (error) Astro.response.status = 422;
+}
+
+const [team, invites] = await Promise.all([
+  d.select({ id: U.id, name: U.name, email: U.email, role: U.role, createdAt: U.createdAt, lastSeen: max(schema.sessions.updatedAt) })
+    .from(U).leftJoin(schema.sessions, eq(schema.sessions.userId, U.id)).groupBy(U.id).orderBy(asc(U.createdAt)),
+  d.select().from(I).where(and(isNull(I.usedAt), isNull(I.revokedAt), gt(I.expiresAt, new Date()))).orderBy(desc(I.createdAt)),
+]);
+const admins = team.filter((t) => t.role === 'admin').length;
+const waShare = created ? `https://wa.me/?text=${encodeURIComponent(`Hello ${created.name.split(' ')[0]}, here is your link to join the Blooming Events staff area. It works once and expires in ${INVITE_DAYS} days: ${created.link}`)}` : '';
+---
+<Staff title="The team">
+  <header>
+    <p class="eyebrow">Admin</p>
+    <h1 class="title">The <em>team</em></h1>
+    <p class="mt-3 max-w-xl text-muted">Everyone who can sign in to the enquiries. Staff see and update enquiries; admins also invite and remove people.</p>
+  </header>
+
+  {done === 'removed' && <p class="note-ok mt-6" role="status">Removed. They were signed out everywhere, and their notes stay on the enquiries.</p>}
+  {done === 'revoked' && <p class="note-ok mt-6" role="status">Invite cancelled. That link no longer works.</p>}
+  {error && <p class="note-warn mt-6" role="alert">{error}</p>}
+
+  {created && (
+    <section class="sheet invitation mt-8 p-6 md:p-8" aria-labelledby="h-link">
+      <p class="small-caps">An invitation</p>
+      <h2 id="h-link" class="mt-2 font-serif text-[2rem] leading-tight">For <em class="text-garnet">{created.name}</em></h2>
+      <p class="mt-2 max-w-2xl text-muted">Send it to them privately. It works once, only for {created.email}, until {fmtDateTime(created.expires)}. It won't be shown again; if it gets lost, simply invite them again.</p>
+      <div class="mt-5 flex flex-col gap-2 sm:flex-row">
+        <label class="sr-only" for="invite-link">Invite link</label>
+        <input class="field font-mono text-[.8rem]" id="invite-link" value={created.link} readonly data-copy-src />
+        <button class="btn-dark shrink-0" type="button" data-copy>Copy link</button>
+        <a class="btn-ghost shrink-0" href={waShare} rel="noopener">Send on WhatsApp</a>
+      </div>
+    </section>
+  )}
+
+  <hr class="rule" />
+
+  <div class="grid gap-8 lg:grid-cols-[1fr_22rem] lg:gap-10">
+    <section aria-labelledby="h-team">
+      <h2 id="h-team" class="sheet-h">With access <span class="font-sans text-[1rem] text-muted">({team.length})</span></h2>
+      <ul class="mt-5 grid gap-3 sm:grid-cols-2">
+        {team.map((t) => (
+          <li class="sheet place">
+            <div class="flex items-start gap-4">
+              <span class="mono mono-lg" aria-hidden="true">{initials(t.name)}</span>
+              <div class="min-w-0 flex-1">
+                <p class="font-serif text-[1.4rem] leading-tight">{t.name}{t.id === me.id && <span class="font-sans text-[.85rem] text-muted"> (you)</span>}</p>
+                <p class={`seal mt-1 ${t.role === 'admin' ? 'seal-new' : 'seal-replied'}`}>{t.role === 'admin' ? 'Admin' : 'Staff'}</p>
+              </div>
+            </div>
+            <p class="mt-4 truncate text-[.9rem]">{t.email}</p>
+            <p class="text-[.82rem] text-muted">Joined {fmtDateTime(t.createdAt).replace(/,.*$/, '')} · {t.lastSeen ? `active ${ago(t.lastSeen)}` : 'not signed in yet'}</p>
+            {t.id !== me.id && !(t.role === 'admin' && admins <= 1) && (
+              <form method="post" class="mt-2" data-confirm={`Remove ${t.name}? They will be signed out and can't sign in again unless invited.`}>
+                <input type="hidden" name="action" value="remove" />
+                <input type="hidden" name="id" value={t.id} />
+                <button class="btn-quiet" type="submit">Remove from the team</button>
+              </form>
+            )}
+          </li>
+        ))}
+      </ul>
+
+      {invites.length > 0 && (
+        <>
+          <h3 class="small-caps mt-10">Invited, not joined yet</h3>
+          <ul class="mt-3 grid gap-2">
+            {invites.map((v) => (
+              <li class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-linen py-3">
+                <div class="min-w-0 flex-1">
+                  <p><span class="font-serif text-[1.2rem]">{v.name}</span> <span class="seal ml-2">{v.role === 'admin' ? 'Admin' : 'Staff'}</span></p>
+                  <p class="truncate text-[.85rem] text-muted">{v.email} · link expires {fmtDateTime(v.expiresAt)}</p>
+                </div>
+                <form method="post">
+                  <input type="hidden" name="action" value="revoke" />
+                  <input type="hidden" name="id" value={v.id} />
+                  <button class="btn-quiet" type="submit">Cancel invite</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+
+    <section class="sheet h-fit p-5 md:p-7" aria-labelledby="h-invite">
+      <h2 id="h-invite" class="sheet-h">Invite someone</h2>
+      <p class="mt-3 text-[.92rem] text-muted">You receive a private link to send them. They choose their own password; you never see it.</p>
+      <form method="post" class="mt-5 space-y-4">
+        <input type="hidden" name="action" value="invite" />
+        <div>
+          <label class="flabel" for="i-name">Name</label>
+          <input class="field" id="i-name" name="name" required maxlength="80" autocomplete="off" />
+        </div>
+        <div>
+          <label class="flabel" for="i-email">Email they will sign in with</label>
+          <input class="field" id="i-email" name="email" type="email" required maxlength="160" autocomplete="off" inputmode="email" />
+        </div>
+        <fieldset>
+          <legend class="flabel">Role</legend>
+          <label class="role"><input type="radio" name="role" value="staff" checked /> <span><strong>Staff</strong><br /><small>Sees and updates enquiries</small></span></label>
+          <label class="role"><input type="radio" name="role" value="admin" /> <span><strong>Admin</strong><br /><small>Also manages the team</small></span></label>
+        </fieldset>
+        <button class="btn-dark w-full" type="submit">Create invite link</button>
+      </form>
+    </section>
+  </div>
+</Staff>
+
+<style>
+  .place { padding: 1.3rem 1.3rem 1rem; }
+  .invitation { border-top: 2px solid var(--color-champagne); }
+  .role { display: flex; align-items: flex-start; gap: .75rem; padding: .6rem 0; cursor: pointer; }
+  .role input { margin-top: .35rem; accent-color: var(--color-garnet); }
+  .role strong { font-weight: 500; }
+  .role small { font-size: .85rem; color: var(--color-muted); }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLFormElement>('form[data-confirm]').forEach((f) =>
+    f.addEventListener('submit', (e) => { if (!confirm(f.dataset.confirm!)) e.preventDefault(); }));
+  const btn = document.querySelector<HTMLButtonElement>('[data-copy]');
+  const src = document.querySelector<HTMLInputElement>('[data-copy-src]');
+  btn?.addEventListener('click', async () => {
+    if (!src) return;
+    try { await navigator.clipboard.writeText(src.value); } catch { src.select(); document.execCommand('copy'); }
+    btn.textContent = 'Copied';
+    setTimeout(() => (btn.textContent = 'Copy link'), 2500);
+  });
+</script>

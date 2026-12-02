@@ -81,12 +81,12 @@ export const steps = [
 ];
 
 export const faqs = [
-  { q: 'How much do you charge?', a: 'Every event is different, so we quote each one individually. Tell us your date, guest count, location and ideas in the quote form and a member of our team will get back to you with a personal quote.' },
-  { q: 'How do you handle the pressure of a big event?', a: 'With planning and a calm team. We agree a clear timeline, confirm every vendor ahead of time and manage the day on the ground, so you can enjoy it. If you would like to talk it through, book a call.' },
+  { q: 'How much do you charge?', a: 'Every event is different, so we only give a price after we have talked with you about yours. Plan your event with us (your date, guest count and location help), and a member of our team will reach out to discuss it and then give you a personal quote.' },
+  { q: 'How do you handle the pressure of a big event?', a: 'With planning and a calm team. We agree a clear timeline, confirm every vendor ahead of time and manage the day on the ground, so you can enjoy it. If you would like to talk it through, call us during the day, or send your request and tell us the best time to call you.' },
   { q: 'Are you available to travel?', a: 'Yes. Our studio is in Ugbor, GRA, Benin City, and we plan and style events anywhere within Nigeria.' },
   { q: 'Can you help me find competent vendors?', a: 'Yes. We source trusted vendors such as caterers, venues, decorators, photographers and entertainment, matched to your style and budget.' },
   { q: 'Do you take a deposit before planning?', a: 'Yes. Once you are happy with your quote, a 30% deposit secures your date, and the balance can be paid in instalments. Our team will agree the details with you directly.' },
-  { q: 'Can you match my wedding colours and theme?', a: 'Absolutely. Share your colours, theme or inspiration pictures in the quote form, and our designer will work with you personally on the look.' },
+  { q: 'Can you match my wedding colours and theme?', a: 'Yes, we can. Tell us your colours and theme when we speak, and send any inspiration pictures on WhatsApp. Our designer will work with you personally on the look.' },
   { q: 'Can you coordinate the vendors so my guests are comfortable?', a: 'Yes. We coordinate every vendor on the day, from seating and service to timing, so your guests are looked after from arrival to goodbye.' },
-  { q: 'Can I call you anytime about my event?', a: 'You can call us during the day on 0701 519 9071 or 0706 511 9471, chat with us on WhatsApp, or book a consultation call at a time that suits you.' },
+  { q: 'Can I call you anytime about my event?', a: 'You can call us during the day on 0701 519 9071 or 0706 511 9471, or chat with us on WhatsApp. When you plan your event with us, choose the best time to call (morning or afternoon) and we will ring you then.' },
 ];

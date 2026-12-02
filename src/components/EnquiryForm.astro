@@ -4,6 +4,7 @@
 // A real member of the team replies. If the server can't be reached, the visitor is offered
 // WhatsApp with their details already filled in, and nothing they typed is lost.
 import { site } from '../data/site';
+import { CALL_TIMES } from '../data/enquiry';
 const EVENT_TYPES = ['Wedding', 'Birthday', 'Tribute or memorial', 'Other event'];
 interface Props { type?: string }
 const { type = EVENT_TYPES[0] } = Astro.props;
@@ -22,7 +23,8 @@ const link = 'underline decoration-champagne underline-offset-4';
     <label class="text-[.92rem] sm:col-span-2" data-other hidden={type !== 'Other event'}>Describe your event<input class={field} name="other" maxlength="160" placeholder="e.g. anniversary dinner, baby dedication, product launch" /></label>
     <label class="text-[.92rem]">Event date <Fragment set:html={opt} /><input class={field} name="date" type="date" /></label>
     <label class="text-[.92rem]">Number of guests <Fragment set:html={opt} /><input class={field} name="guests" inputmode="numeric" maxlength="40" placeholder="150" /></label>
-    <label class="text-[.92rem] sm:col-span-2">Location <Fragment set:html={opt} /><input class={field} name="location" maxlength="160" placeholder="Benin City" /></label>
+    <label class="text-[.92rem]">Location <Fragment set:html={opt} /><input class={field} name="location" maxlength="160" placeholder="Benin City" /></label>
+    <label class="text-[.92rem]">Best time to call you<select class={field} name="callTime"><option value="">Any time in the day</option>{CALL_TIMES.map((t) => <option>{t}</option>)}</select></label>
     <!-- spam trap: hidden from people and screen readers; bots that fill it are quietly ignored -->
     <div class="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
       <label>Company<input name="company" tabindex="-1" autocomplete="off" /></label>
@@ -72,7 +74,7 @@ const link = 'underline decoration-champagne underline-offset-4';
       const d = new FormData(form);
       const v = (k: string) => String(d.get(k) || '').trim();
       return { name: v('name'), phone: v('phone'), email: v('email'), type: v('type'), other: v('other'), date: v('date'),
-        guests: v('guests'), location: v('location'), company: v('company') };
+        guests: v('guests'), location: v('location'), callTime: v('callTime'), company: v('company') };
     };
     /** WhatsApp link with the details filled in (used as a fallback, and after sending to talk sooner). */
     const waLink = (ref?: string) => {
@@ -81,6 +83,7 @@ const link = 'underline decoration-champagne underline-offset-4';
         ref ? `Hello Blooming Events, I just sent a request on your website (${ref}).` : `Hello Blooming Events, I'd like to plan an event.`,
         `Name: ${x.name}`, `Phone: ${x.phone}`, x.email && `Email: ${x.email}`, `Event: ${x.type === 'Other event' ? `Other: ${x.other}` : x.type}`,
         x.date && `Date: ${x.date}`, x.location && `Location: ${x.location}`, x.guests && `Guests: ${x.guests}`,
+        x.callTime && `Best time to call: ${x.callTime}`,
       ].filter(Boolean);
       return `https://wa.me/${form.dataset.wa}?text=${encodeURIComponent(lines.join('\n'))}`;
     };

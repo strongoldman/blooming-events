@@ -195,17 +195,21 @@ const stemPath = 'M15 400 C 5 300, 25 200, 15 100 S 15 20, 15 10';
     let sx: number | null = null;
     pin.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; }, { passive: true });
     pin.addEventListener('touchend', (e) => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 50) go(cur + (dx < 0 ? 1 : -1)); });
-    new IntersectionObserver(([e]) => { inView = e.isIntersecting; }, { threshold: 0.3 }).observe(pin);
+    // the timer only runs while the services are on screen (no work at all once you scroll past)
+    let looping = false;
+    new IntersectionObserver(([e]) => {
+      inView = e.isIntersecting;
+      if (inView && !looping) { looping = true; lastT = performance.now(); requestAnimationFrame(tick); }
+    }, { threshold: 0.3 }).observe(pin);
     const tick = (t: number) => {
+      if (!inView) { looping = false; return; }
       requestAnimationFrame(tick);
       const dt = Math.min(100, t - lastT); lastT = t;
-      if (!inView) return;
       if (!paused && !document.hidden) elapsed += dt;
       const k = Math.min(1, elapsed / DURS[cur]);
       dots.forEach((d, i) => { (d.firstElementChild as HTMLElement).style.width = `calc((100% - 20px) * ${i < cur ? 1 : i === cur ? k : 0})`; });
       stem.style.strokeDashoffset = String(sLen * (1 - (cur + k) / N));
       if (k >= 1) go(cur + 1);
     };
-    requestAnimationFrame(tick);
   }
 </script>

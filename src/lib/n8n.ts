@@ -7,13 +7,30 @@ import type { Enquiry } from './db/schema';
 
 const MAX_ATTEMPTS = 8;
 
-/** The details the alert needs (no internal fields such as the IP hash). */
-function payload(e: Enquiry) {
+/** The details the alert needs (no internal fields such as the IP hash).
+ *  teamEmails: everyone on the team right now (people the admin invited who set a password, plus the admin),
+ *  read fresh each time so someone who is removed stops receiving alerts at once. */
+function payload(e: Enquiry, teamEmails: string[]) {
+  const site = getSecret('BETTER_AUTH_URL');
   return {
     ref: e.ref, name: e.name, phone: e.phone, email: e.email, eventType: e.eventType, eventOther: e.eventOther,
-    eventDate: e.eventDate, location: e.location, guests: e.guests, sourcePage: e.sourcePage,
+    eventDate: e.eventDate, location: e.location, guests: e.guests, callTime: e.callTime, sourcePage: e.sourcePage,
     createdAt: e.createdAt,
+    teamEmails,
+    staffUrl: site ? `${site.replace(/\/+$/, '')}/staff/enquiries/${e.ref}` : null,
   };
+}
+
+/** Team members' sign-in emails (at most 25, as a safety cap). An empty list still alerts the business Gmail. */
+async function teamEmails() {
+  const d = db(); if (!d) return [];
+  try {
+    const rows = await d.select({ email: schema.users.email }).from(schema.users).limit(25);
+    return [...new Set(rows.map((r) => r.email.toLowerCase()))];
+  } catch (err) {
+    console.error('[n8n] could not read the team list:', err instanceof Error ? err.message : err);
+    return [];
+  }
 }
 
 export interface AlertResult { ok: boolean; confirmationSent: boolean }
@@ -31,7 +48,7 @@ export async function sendAlert(e: Enquiry): Promise<AlertResult> {
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-blooming-secret': secret },
-        body: JSON.stringify(payload(e)),
+        body: JSON.stringify(payload(e, await teamEmails())),
         signal: AbortSignal.timeout(6000),
       });
       if (!res.ok) error = `n8n answered ${res.status}`;

@@ -15,6 +15,20 @@
       "when": 1796249109458,
       "tag": "0001_drop-ideas",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796251550515,
+      "tag": "0002_staff-area",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796253795162,
+      "tag": "0003_call-time",
+      "breakpoints": true
     }
   ]
 }

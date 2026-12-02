@@ -1,0 +1,19 @@
+---
+// Sign out (POST from the staff header). Ends the session in the database and clears the cookie.
+import { getAuth } from '../../lib/auth';
+
+export const prerender = false;
+
+if (Astro.request.method !== 'POST') return Astro.redirect('/staff', 303);
+const headers = new Headers({ location: '/staff/login?out=1' });
+const auth = getAuth();
+if (auth) {
+  try {
+    const out = await auth.api.signOut({ headers: Astro.request.headers, returnHeaders: true });
+    for (const c of out.headers.getSetCookie()) headers.append('set-cookie', c);
+  } catch (err) {
+    console.error('[staff] sign-out failed:', err instanceof Error ? err.message : err);
+  }
+}
+return new Response(null, { status: 303, headers });
+---

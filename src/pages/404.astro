@@ -1,0 +1,53 @@
+---
+// "Page not found": shown for any address that does not exist (Vercel serves the built 404.html).
+// Gives a calm way back: home, the albums, the Plan your event form, or a call or WhatsApp.
+import Base from '../layouts/Base.astro';
+import { collections } from '../data/home';
+import { site } from '../data/site';
+---
+<Base title="Page not found · Blooming Events" description="This page could not be found. Go back to Blooming Events, event planning and styling in Benin City." noindex>
+  <section class="lost relative overflow-hidden bg-pearl px-5 pb-24 pt-32 text-center md:pt-40">
+    <svg class="petal" viewBox="0 0 60 80" aria-hidden="true">
+      <defs>
+        <linearGradient id="lost-petal" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#F2B8BF" />
+          <stop offset="1" stop-color="#B4233A" />
+        </linearGradient>
+      </defs>
+      <path d="M30 78C12 62 2 44 6 24 9 10 20 2 30 2s21 8 24 22c4 20-6 38-24 54Z" fill="url(#lost-petal)" />
+      <path d="M30 74C28 52 28 30 30 8" stroke="#F7F3EE" stroke-opacity=".45" stroke-width="1" fill="none" />
+    </svg>
+
+    <p class="label text-muted">Page not found</p>
+    <h1 class="mx-auto mt-4 max-w-[15ch] text-[clamp(2.5rem,6vw,4.4rem)]">This page has <em class="text-garnet">drifted away.</em></h1>
+    <p class="mx-auto mt-5 max-w-[42ch] text-[1.05rem] text-muted">The link may be old or typed slightly wrong. Everything else is still here.</p>
+
+    <div class="mx-auto mt-9 flex max-w-md flex-col gap-3 sm:flex-row sm:justify-center">
+      <a href="/" class="btn-primary">Back to the home page</a>
+      <a href="/#plan" data-plan class="btn-ghost">Plan your event</a>
+    </div>
+
+    <nav aria-label="Our albums" class="mx-auto mt-12 max-w-md border-t border-linen pt-6">
+      <p class="label text-muted">Or open an album</p>
+      <ul class="mt-2 flex flex-wrap justify-center gap-x-2">
+        {collections.map((c) => <li><a class="album tap" href={`/our-work/${c.slug}`}>{c.name}</a></li>)}
+      </ul>
+    </nav>
+
+    <p class="mt-8 text-[.95rem] text-muted">
+      Prefer to talk? Call <a class="tap underline decoration-champagne underline-offset-4" href={`tel:${site.phones[0].tel}`}>{site.phones[0].display}</a>
+      or <a class="tap underline decoration-champagne underline-offset-4" href={site.whatsapp} rel="noopener">chat on WhatsApp</a>.
+    </p>
+  </section>
+</Base>
+
+<style>
+  .petal { display: block; width: 46px; height: auto; margin: 0 auto 1.6rem; transform-origin: 50% 90%; animation: drift 7s ease-in-out infinite; filter: drop-shadow(0 10px 14px rgb(142 27 46 / .18)); }
+  @keyframes drift {
+    0%, 100% { transform: translate(-8px, 0) rotate(-12deg); }
+    50% { transform: translate(8px, -10px) rotate(10deg); }
+  }
+  .album { padding: 0 .7rem; font-family: var(--font-serif); font-size: 1.5rem; transition: color .2s; }
+  .album:hover, .album:active { color: var(--color-garnet); }
+  @media (prefers-reduced-motion: reduce) { .petal { animation: none; transform: rotate(-8deg); } }
+</style>

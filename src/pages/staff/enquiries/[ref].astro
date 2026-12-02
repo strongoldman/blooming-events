@@ -1,0 +1,206 @@
+---
+// One enquiry, laid out like a dossier: every detail, quick Call / WhatsApp / Email, the stage "thread",
+// notes written like letters, and the history. Changes are plain form posts (checked on the server,
+// same-site only), then the page reloads (post → redirect → get).
+import { asc, desc, eq } from 'drizzle-orm';
+import Staff from '../../../layouts/Staff.astro';
+import { db, schema } from '../../../lib/db';
+import { STAGES, isStage, stageLabel, fmtDateTime, fmtDay, daysUntil, intlPhone, firstName, eventWords, ago, initials } from '../../../lib/staff';
+
+export const prerender = false;
+
+const user = Astro.locals.user;
+if (!user) return Astro.redirect('/staff/login', 303);
+const d = db();
+if (!d) return new Response('The database is not connected.', { status: 503 });
+
+const ref = String(Astro.params.ref ?? '').toUpperCase();
+if (!/^BE-[0-9A-Z]{6}$/.test(ref)) return new Response('Not found', { status: 404 });
+const E = schema.enquiries;
+const [enquiry] = await d.select().from(E).where(eq(E.ref, ref)).limit(1);
+if (!enquiry) return new Response('Not found', { status: 404 });
+
+const NOTE_MAX = 2000;
+let error = '';
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData().catch(() => null);
+  const action = form?.get('action');
+  if (action === 'stage') {
+    const to = form?.get('status');
+    if (!isStage(to)) error = 'Choose a stage from the list.';
+    else {
+      if (to !== enquiry.status) {
+        await d.batch([
+          d.update(E).set({ status: to, updatedAt: new Date() }).where(eq(E.id, enquiry.id)),
+          d.insert(schema.enquiryEvents).values({ enquiryId: enquiry.id, actorId: user.id, actorName: user.name, kind: 'stage', fromStatus: enquiry.status, toStatus: to }),
+        ]);
+      }
+      return Astro.redirect(`/staff/enquiries/${ref}?saved=stage`, 303);
+    }
+  } else if (action === 'note') {
+    const body = String(form?.get('body') ?? '').replace(/\r\n/g, '\n').trim();
+    if (!body) error = 'Write something in the note first.';
+    else if (body.length > NOTE_MAX) error = `Keep a note under ${NOTE_MAX} characters, or split it in two.`;
+    else {
+      await d.batch([
+        d.insert(schema.enquiryNotes).values({ enquiryId: enquiry.id, authorId: user.id, authorName: user.name, body }),
+        d.insert(schema.enquiryEvents).values({ enquiryId: enquiry.id, actorId: user.id, actorName: user.name, kind: 'note' }),
+        d.update(E).set({ updatedAt: new Date() }).where(eq(E.id, enquiry.id)),
+      ]);
+      return Astro.redirect(`/staff/enquiries/${ref}?saved=note#notes`, 303);
+    }
+  } else {
+    error = 'Something went wrong. Reload the page and try again.';
+  }
+  Astro.response.status = 422;
+}
+
+const [notes, events] = await Promise.all([
+  d.select().from(schema.enquiryNotes).where(eq(schema.enquiryNotes.enquiryId, enquiry.id)).orderBy(desc(schema.enquiryNotes.createdAt)),
+  d.select().from(schema.enquiryEvents).where(eq(schema.enquiryEvents.enquiryId, enquiry.id)).orderBy(asc(schema.enquiryEvents.createdAt)),
+]);
+
+const e = enquiry;
+const intl = intlPhone(e.phone);
+const what = eventWords(e.eventType, e.eventOther);
+const waText = `Hello ${firstName(e.name)}, thank you for contacting Blooming Events about your ${what} (${e.ref}).`;
+const days = e.eventDate ? daysUntil(e.eventDate) : null;
+const when = days === null ? '' : days < 0 ? 'this date has passed' : days === 0 ? 'today' : `in ${days} day${days === 1 ? '' : 's'}`;
+const details: [string, string | null][] = [
+  ['Event', e.eventType === 'Other event' ? `Other: ${e.eventOther ?? ''}` : e.eventType],
+  ['Date', e.eventDate ? `${fmtDay(e.eventDate)} (${when})` : 'Not chosen yet'],
+  ['Guests', e.guests],
+  ['Location', e.location],
+  ['Phone', e.phone],
+  ['Best time to call', e.callTime ?? 'Any time in the day'],
+  ['Email', e.email],
+  ['Received', fmtDateTime(e.createdAt)],
+  ['Sent from', e.sourcePage],
+];
+const history = [
+  { at: e.createdAt, text: 'Sent from the website' },
+  ...(e.notifiedAt ? [{ at: e.notifiedAt, text: 'Alert emailed to the team' }] : []),
+  ...events.map((v) => ({ at: v.createdAt, text: v.kind === 'stage' ? `${v.actorName} moved it from ${stageLabel(v.fromStatus ?? '')} to ${stageLabel(v.toStatus ?? '')}` : `${v.actorName} added a note` })),
+].sort((a, b) => b.at.getTime() - a.at.getTime());
+const saved = Astro.url.searchParams.get('saved');
+const current = STAGES.findIndex((s) => s.id === e.status);
+---
+<Staff title={`${e.name} · ${e.ref}`}>
+  <a href="/staff" class="small-caps back">← The enquiries</a>
+
+  <header class="mt-5">
+    <p class="eyebrow">Enquiry <span class="font-mono tracking-normal normal-case">{e.ref}</span> · {ago(e.createdAt)}</p>
+    <h1 class="title">{e.name}</h1>
+    <p class="mt-3 font-serif text-[1.4rem] leading-snug text-muted">
+      <em>{e.eventType === 'Other event' ? (e.eventOther ?? 'An event') : `A ${what}`}</em>{e.eventDate && <> on {fmtDay(e.eventDate)}{days !== null && days >= 0 && <span class="text-garnet"> · {when}</span>}</>}
+    </p>
+  </header>
+
+  {saved === 'stage' && <p class="note-ok mt-6" role="status">Stage saved.</p>}
+  {saved === 'note' && <p class="note-ok mt-6" role="status">Note added.</p>}
+  {error && <p class="note-warn mt-6" role="alert">{error}</p>}
+  {!e.notifiedAt && <p class="note-warn mt-6">The alert email for this enquiry has not gone out yet ({e.notifyAttempts} tries). It will be retried; reply from here meanwhile.</p>}
+
+  <div class="mt-7 flex flex-wrap gap-2">
+    {intl.length >= 10 && <a class="btn-dark flex-1 sm:flex-none" href={`tel:+${intl}`}>Call {firstName(e.name)}</a>}
+    {intl.length >= 10 && <a class="btn-ghost flex-1 sm:flex-none" href={`https://wa.me/${intl}?text=${encodeURIComponent(waText)}`} rel="noopener">WhatsApp</a>}
+    <a class="btn-ghost flex-1 sm:flex-none" href={`mailto:${e.email}?subject=${encodeURIComponent(`Your Blooming Events enquiry (${e.ref})`)}`}>Email</a>
+  </div>
+
+  <hr class="rule" />
+
+  <div class="grid gap-6 lg:grid-cols-[1fr_20rem] lg:gap-10">
+    <div class="grid gap-6">
+      <section class="sheet p-5 md:p-7" aria-labelledby="h-details">
+        <h2 id="h-details" class="sheet-h">The details</h2>
+        <dl class="dl mt-4">
+          {details.filter(([, v]) => v).map(([k, v]) => <div><dt class="small-caps">{k}</dt><dd>{v}</dd></div>)}
+        </dl>
+      </section>
+
+      <section id="notes" class="sheet scroll-mt-6 p-5 md:p-7" aria-labelledby="h-notes">
+        <h2 id="h-notes" class="sheet-h">Notes for the team</h2>
+        <form method="post" class="mt-4">
+          <input type="hidden" name="action" value="note" />
+          <label class="sr-only" for="body">Add a note</label>
+          <textarea class="field min-h-28" id="body" name="body" maxlength={NOTE_MAX} required placeholder="For example: called her, sending the mood board on Friday."></textarea>
+          <button class="btn-dark mt-3" type="submit">Add note</button>
+        </form>
+        {notes.length === 0 ? <p class="mt-6 font-serif text-[1.15rem] text-muted"><em>No notes yet.</em></p> : (
+          <ul class="mt-6 grid gap-4">
+            {notes.map((n) => (
+              <li class="letter">
+                <span class="mono" aria-hidden="true">{initials(n.authorName)}</span>
+                <div class="min-w-0">
+                  <p class="text-[.85rem] text-muted"><strong class="font-medium text-charcoal">{n.authorName}</strong> · <time datetime={n.createdAt.toISOString()}>{fmtDateTime(n.createdAt)}</time></p>
+                  <p class="mt-1 whitespace-pre-wrap break-words">{n.body}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+
+    <div class="grid h-fit gap-6">
+      <section class="sheet p-5 md:p-6" aria-labelledby="h-stage">
+        <h2 id="h-stage" class="sheet-h">Where it stands</h2>
+        <form method="post" class="mt-4">
+          <input type="hidden" name="action" value="stage" />
+          <fieldset>
+            <legend class="sr-only">Stage of this enquiry</legend>
+            <ol class="thread">
+              {STAGES.map((s, i) => (
+                <li class:list={{ done: i < current }}>
+                  <label>
+                    <input type="radio" name="status" value={s.id} checked={s.id === e.status} />
+                    <span class="knot" aria-hidden="true"></span>
+                    <span class="name">{s.label}</span>
+                  </label>
+                </li>
+              ))}
+            </ol>
+          </fieldset>
+          <button class="btn-ghost mt-4 w-full" type="submit">Save stage</button>
+        </form>
+      </section>
+
+      <section aria-labelledby="h-history" class="px-1">
+        <h2 id="h-history" class="small-caps">History</h2>
+        <ol class="hist mt-3">
+          {history.map((h) => (
+            <li>{h.text}<span class="block text-[.8rem] text-muted"><time datetime={h.at.toISOString()} title={fmtDateTime(h.at)}>{ago(h.at)}</time></span></li>
+          ))}
+        </ol>
+      </section>
+    </div>
+  </div>
+</Staff>
+
+<style>
+  .back { display: inline-flex; min-height: 44px; align-items: center; }
+  .back:hover { color: var(--color-garnet); }
+  .dl > div { display: grid; gap: .15rem; padding: .7rem 0; border-top: 1px solid var(--color-linen); }
+  .dl > div:first-child { border-top: 0; padding-top: 0; }
+  .dl dd { overflow-wrap: anywhere; }
+  @media (min-width: 640px) { .dl > div { grid-template-columns: 8.5rem 1fr; align-items: baseline; } }
+
+  .letter { display: flex; gap: .9rem; padding: 1rem 1.1rem; border-radius: 4px; background: var(--color-pearl); border-left: 2px solid var(--color-champagne); }
+
+  /* the stage thread: six knots on one line, the current one filled */
+  .thread { position: relative; display: grid; gap: .15rem; }
+  .thread::before { content: ''; position: absolute; left: .72rem; top: 1.4rem; bottom: 1.4rem; width: 1px; background: var(--color-mist); }
+  .thread label { position: relative; display: flex; align-items: center; gap: .9rem; min-height: 46px; padding: 0 .5rem 0 .35rem; border-radius: 4px; cursor: pointer; transition: background-color .2s; }
+  .thread label:hover { background: var(--color-pearl); }
+  .thread input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+  .knot { position: relative; z-index: 1; flex: none; width: .75rem; height: .75rem; margin-left: .04rem; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px var(--color-mist); transition: background-color .2s, box-shadow .2s; }
+  .thread .done .knot { background: var(--color-champagne); box-shadow: 0 0 0 1px var(--color-champagne); }
+  .thread input:checked ~ .knot { background: var(--color-garnet); box-shadow: 0 0 0 1px var(--color-garnet), 0 0 0 5px rgb(142 27 46 / .14); }
+  .thread input:checked ~ .name { font-family: var(--font-serif); font-size: 1.2rem; color: var(--color-garnet); }
+  .thread input:focus-visible ~ .name { outline: 2px solid var(--color-rose); outline-offset: 3px; }
+  .thread .name { font-size: .95rem; }
+
+  .hist { border-left: 1px solid var(--color-champagne); padding-left: 1.1rem; }
+  .hist li { position: relative; padding-bottom: .8rem; font-size: .9rem; }
+  .hist li::before { content: ''; position: absolute; left: -1.43rem; top: .5rem; width: .45rem; height: .45rem; border-radius: 50%; background: var(--color-pearl); box-shadow: inset 0 0 0 1px var(--color-champagne); }
+</style>

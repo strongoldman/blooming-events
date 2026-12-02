@@ -2,10 +2,22 @@
 import { defineConfig, envField } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 import vercel from '@astrojs/vercel';
+import { loadEnv } from 'vite';
+
+// The site's public address, used for canonical links, sitemap.xml and robots.txt.
+// No domain has been bought yet, so it is never hard-coded here:
+//   1. SITE_URL, if set (in .env or Vercel), e.g. once her own domain is bought;
+//   2. otherwise, on Vercel, the project's production address (Vercel provides it at build time,
+//      and it switches to her own domain automatically once one is added in Vercel);
+//   3. otherwise this computer (local development).
+const env = loadEnv(process.env.NODE_ENV ?? 'production', process.cwd(), '');
+const site = (env.SITE_URL
+  || (env.VERCEL_PROJECT_PRODUCTION_URL && `https://${env.VERCEL_PROJECT_PRODUCTION_URL}`)
+  || 'http://localhost:4321').replace(/\/+$/, '');
 
 // Pages are static by default; only server routes (export const prerender = false) run on Vercel.
 export default defineConfig({
-  site: 'https://bloomingevents.ng',
+  site,
   adapter: vercel(),
   vite: { plugins: [tailwindcss()] },
   env: {
@@ -15,6 +27,9 @@ export default defineConfig({
       N8N_WEBHOOK_URL: envField.string({ context: 'server', access: 'secret', optional: true }),
       N8N_SHARED_SECRET: envField.string({ context: 'server', access: 'secret', optional: true }),
       IP_SALT: envField.string({ context: 'server', access: 'secret', optional: true }),
+      // Staff sign-in (Better Auth). BETTER_AUTH_URL is the site's own address (the same as the public site address)
+      BETTER_AUTH_SECRET: envField.string({ context: 'server', access: 'secret', optional: true }),
+      BETTER_AUTH_URL: envField.string({ context: 'server', access: 'secret', optional: true }),
     },
   },
 });

@@ -26,6 +26,9 @@
   body { @apply bg-pearl text-charcoal font-sans antialiased; line-height: 1.6; }
   h1, h2, h3 { @apply font-serif; font-weight: 400; line-height: 1.08; }
   :focus-visible { outline: 2px solid var(--color-rose); outline-offset: 3px; }
+  /* taps answer at once: no 300 ms double-tap wait, no grey flash; each button shows its own pressed state */
+  a, button, summary, label, select, input, textarea, [role='button'] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  button, summary, [role='button'] { cursor: pointer; }
   .on-dark :focus-visible { outline-color: var(--color-petal); }
 }
 
@@ -35,6 +38,13 @@
   .btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-full px-6 font-medium transition-colors duration-300 bg-rose text-pearl hover:bg-garnet; min-height: 48px; }
   .btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-full px-6 font-medium transition-colors duration-300 border border-current hover:bg-charcoal hover:text-pearl; min-height: 48px; }
   .on-dark .btn-ghost { @apply hover:bg-pearl hover:text-charcoal; }
+  /* pressed: the colour changes straight away (no fade), and the button gives a little under the finger */
+  .btn, .btn-primary, .btn-ghost { transition-property: color, background-color, border-color, transform; -webkit-user-select: none; user-select: none; }
+  .btn:active, .btn-primary:active, .btn-ghost:active { transition-duration: 0s; transform: scale(.97); }
+  .btn-primary:active { background-color: var(--color-garnet); }
+  .btn-ghost:active { background-color: rgb(38 39 44 / .1); }
+  .on-dark .btn-ghost:active { background-color: rgb(247 243 238 / .16); }
+  .tap { display: inline-flex; align-items: center; min-height: 44px; }   /* comfortable thumb target for small text links */
   .link-line { background: linear-gradient(currentColor,currentColor) left bottom / 100% 1px no-repeat; transition: background-size .5s var(--ease-bloom); }
   .link-line:hover { background-size: 0 1px; background-position: right bottom; }
   .reveal { opacity: 0; transform: translateY(24px); transition: opacity 1s var(--ease-bloom), transform 1s var(--ease-bloom); }
@@ -44,4 +54,5 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
   .reveal { opacity: 1; transform: none; }
+  .btn:active, .btn-primary:active, .btn-ghost:active { transform: none; }
 }

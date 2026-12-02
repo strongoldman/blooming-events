@@ -9,6 +9,7 @@ import { waitUntil } from '@vercel/functions';
 import { db, schema } from '../../lib/db';
 import { sendAlert, retryUnsentAlerts } from '../../lib/n8n';
 import type { Enquiry } from '../../lib/db/schema';
+import { CALL_TIMES } from '../../data/enquiry';
 
 export const prerender = false;
 
@@ -46,6 +47,8 @@ const EnquiryInput = z.object({
   date: eventDate,
   location: opt(160, 'location'),
   guests: opt(40, 'number of guests'),
+  callTime: z.union([z.enum(CALL_TIMES), z.literal('')], { error: 'Choose a time from the list.' }).optional()
+    .transform((v) => (v ? v : null)),                // empty = any time in the day
   page: z.string().optional().transform((v) => (v ? v.slice(0, 200) : null)),   // where the form was sent from; never blocks an enquiry
   company: z.unknown().optional(),                // honeypot: people never see or fill this field
 }).refine((v) => v.type !== 'Other event' || !!v.other, { path: ['other'], message: 'Tell us a little about your event, for example "anniversary dinner".' });
@@ -80,7 +83,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
 
     [saved] = await d.insert(schema.enquiries).values({
       ref: newRef(), name: v.name, phone: v.phone, email: v.email, eventType: v.type, eventOther: v.type === 'Other event' ? v.other : null,
-      eventDate: v.date, location: v.location, guests: v.guests, sourcePage: v.page, ipHash,
+      eventDate: v.date, location: v.location, guests: v.guests, callTime: v.callTime, sourcePage: v.page, ipHash,
     }).returning();
   } catch (err) {
     console.error('[enquiry] could not save:', err instanceof Error ? err.message : err);

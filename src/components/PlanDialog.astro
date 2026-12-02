@@ -1,7 +1,8 @@
 ---
 // "Plan your event" opens this popup on every page: a centred panel on laptops, a sheet that slides
 // up from the bottom on phones. Any link or button with data-plan opens it; data-plan="Wedding" (etc.)
-// picks the event type. Without JavaScript the same links go to the form on the homepage (/#plan).
+// picks the event type. The form lives only here (not on the page itself), so pages stay uncluttered.
+// Without JavaScript the same links (/#plan) land on the footer's phone numbers, WhatsApp and address.
 // Closes with the ✕ button, Esc or a tap outside; focus stays inside while it is open (native <dialog>).
 import EnquiryForm from './EnquiryForm.astro';
 import { site } from '../data/site';
@@ -17,7 +18,7 @@ import { site } from '../data/site';
     <p class="mt-3 max-w-[46ch] text-muted">Every event is quoted personally. Share a few details and a member of our team will reply.</p>
     <div class="mt-7"><EnquiryForm /></div>
     <p class="calls">Prefer to talk? Call during the day:{' '}
-      {site.phones.map((p, i) => <>{i > 0 && ' · '}<a href={`tel:${p.tel}`}>{p.display}</a></>)}
+      {site.phones.map((p, i) => <>{i > 0 && ' · '}<a class="tap" href={`tel:${p.tel}`}>{p.display}</a></>)}
     </p>
   </div>
 </dialog>
@@ -87,6 +88,6 @@ import { site } from '../data/site';
       e.preventDefault();
       open(el.dataset.plan || undefined);
     });
-    if (location.hash === '#plan-your-event') open();                       // shareable link that opens the form
+    if (location.hash === '#plan-your-event' || location.hash === '#plan') open();   // shareable links that open the form
   }
 </script>

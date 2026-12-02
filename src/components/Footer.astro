@@ -13,7 +13,7 @@ const loop: string[] = [];
 for (let f = BLOOM_END; f < LOOP_END; f += STEP) loop.push(`loop_${String(f).padStart(3, '0')}`);
 const frames = JSON.stringify({ bloom, loop, fps: 24 / STEP });
 ---
-<footer class="finale on-dark bg-charcoal text-pearl" data-finale data-frames={frames}>
+<footer id="plan" class="finale on-dark bg-charcoal text-pearl" data-finale data-frames={frames}>
   <canvas class="fall" data-fall aria-hidden="true"></canvas>
   <div class="f-rose" aria-hidden="true"><canvas data-f-rose></canvas></div>
   <div class="f-logo" data-f-logo><Logo tone="light" variant="full" link={false} /></div>
@@ -29,7 +29,7 @@ const frames = JSON.stringify({ bloom, loop, fps: 24 / STEP });
     </div>
     <div>
       <p class="label text-petal">Calls, during the day</p>
-      <ul class="mt-2">{site.phones.map((p) => <li><a class="hover:text-pearl" href={`tel:${p.tel}`}>{p.display}</a></li>)}</ul>
+      <ul class="mt-2">{site.phones.map((p) => <li><a class="tap hover:text-pearl" href={`tel:${p.tel}`}>{p.display}</a></li>)}</ul>
     </div>
     <div>
       <p class="label text-petal">Blooming Events</p>

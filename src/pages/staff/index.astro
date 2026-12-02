@@ -1,0 +1,161 @@
+---
+// Enquiry list ("the book"): newest first, filter by stage, search by name, phone, email or reference.
+import { and, count, desc, eq, ilike, or, sql } from 'drizzle-orm';
+import Staff from '../../layouts/Staff.astro';
+import { db, schema } from '../../lib/db';
+import { STAGES, isStage, stageLabel, ago, eventWords, daysUntil, todayLong } from '../../lib/staff';
+
+export const prerender = false;
+
+const user = Astro.locals.user;
+if (!user) return Astro.redirect('/staff/login', 303);       // the middleware already did this; checked again here
+const d = db();
+if (!d) return new Response('The database is not connected.', { status: 503 });
+
+const params = Astro.url.searchParams;
+const stage = isStage(params.get('stage')) ? params.get('stage')! : 'all';
+const q = (params.get('q') ?? '').trim().slice(0, 80);
+const PAGE = 30;
+const page = Math.max(1, Math.min(200, Number.parseInt(params.get('page') ?? '1', 10) || 1));
+
+const E = schema.enquiries;
+const like = `%${q.replace(/[\\%_]/g, (c) => '\\' + c)}%`;
+const digits = q.replace(/\D/g, '').replace(/^234/, '').replace(/^0/, '');   // 0803… and +234 803… both match
+const search = q
+  ? or(ilike(E.name, like), ilike(E.email, like), ilike(E.ref, like),
+      digits.length >= 3 ? sql`regexp_replace(${E.phone}, '\\D', '', 'g') like ${'%' + digits + '%'}` : undefined)
+  : undefined;
+const where = and(stage === 'all' ? undefined : eq(E.status, stage), search);
+
+const [rows, counts] = await Promise.all([
+  d.select().from(E).where(where).orderBy(desc(E.createdAt)).limit(PAGE + 1).offset((page - 1) * PAGE),
+  d.select({ status: E.status, n: count() }).from(E).groupBy(E.status),
+]);
+const more = rows.length > PAGE;
+const list = rows.slice(0, PAGE);
+const byStage: Record<string, number> = Object.fromEntries(counts.map((c) => [c.status, c.n]));
+const total = counts.reduce((a, c) => a + c.n, 0);
+const fresh = byStage.new ?? 0;
+
+const link = (over: Record<string, string | number | null>) => {
+  const u = new URLSearchParams();
+  const v = { stage: stage === 'all' ? null : stage, q: q || null, page: null, ...over };
+  for (const [k, val] of Object.entries(v)) if (val !== null && val !== '' && !(k === 'page' && val === 1)) u.set(k, String(val));
+  const s = u.toString();
+  return '/staff' + (s ? '?' + s : '');
+};
+/** Event day parts for the little calendar leaf. */
+const day = (ymd: string) => {
+  const dt = new Date(ymd + 'T00:00:00Z');
+  const f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...o }).format(dt);
+  return { d: f({ day: 'numeric' }), m: f({ month: 'short' }), y: f({ year: 'numeric' }), w: f({ weekday: 'short' }) };
+};
+---
+<Staff title="Enquiries">
+  {params.has('denied') && <p class="note-warn mb-6" role="alert">You do not have access to that page. Only an admin can manage the team.</p>}
+
+  <header class="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+    <div>
+      <p class="eyebrow">{todayLong()} · Benin City</p>
+      <h1 class="title">The <em>enquiries</em></h1>
+    </div>
+    <p class="max-w-xs font-serif text-[1.3rem] leading-snug text-muted md:text-right">
+      {fresh ? <><em class="text-garnet">{fresh} new</em> {fresh === 1 ? 'request awaits' : 'requests await'} a personal reply</> : <em>Every request has been answered</em>}
+    </p>
+  </header>
+
+  <nav aria-label="Filter by stage" class="ledger mt-8">
+    <a href={link({ stage: null })} class:list={['cell', { 'is-on': stage === 'all' }]} aria-current={stage === 'all' ? 'page' : undefined}>
+      <span class="num">{total}</span><span class="small-caps">All</span>
+    </a>
+    {STAGES.map((s) => (
+      <a href={link({ stage: s.id })} class:list={['cell', { 'is-on': stage === s.id, 'is-new': s.id === 'new' && fresh > 0 }]} aria-current={stage === s.id ? 'page' : undefined}>
+        <span class="num">{byStage[s.id] ?? 0}</span><span class="small-caps">{s.label}</span>
+      </a>
+    ))}
+  </nav>
+
+  <form method="get" action="/staff" class="search mt-6" role="search">
+    {stage !== 'all' && <input type="hidden" name="stage" value={stage} />}
+    <label class="sr-only" for="q">Search enquiries</label>
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></svg>
+    <input id="q" name="q" type="search" value={q} placeholder="Name, phone or BE- reference" maxlength="80" />
+    <button class="btn-quiet" type="submit">Search</button>
+  </form>
+
+  {list.length === 0 ? (
+    <div class="sheet mt-6 px-6 py-14 text-center">
+      <p class="font-serif text-[1.8rem]"><em>{q ? 'Nothing matches that search.' : total === 0 ? 'The book is still empty.' : 'Nothing at this stage.'}</em></p>
+      <p class="mt-2 text-muted">{q ? <a class="btn-quiet" href={link({ q: null })}>Clear the search</a> : 'Requests from the Plan your event form appear here the moment they are sent.'}</p>
+    </div>
+  ) : (
+    <ol class="sheet book mt-6">
+      {list.map((e) => {
+        const dd = e.eventDate ? day(e.eventDate) : null;
+        const days = e.eventDate ? daysUntil(e.eventDate) : null;
+        return (
+          <li>
+            <a href={`/staff/enquiries/${e.ref}`} class:list={['entry', { 'is-new': e.status === 'new' }]}>
+              <span class="when" aria-label={dd ? `Event on ${dd.w} ${dd.d} ${dd.m} ${dd.y}` : 'No event date yet'}>
+                {dd ? <><span class="when-d">{dd.d}</span><span class="when-m">{dd.m} {dd.y.slice(2)}</span></> : <><span class="when-d">·</span><span class="when-m">no date</span></>}
+              </span>
+              <span class="who">
+                <span class="who-name">{e.name}</span>
+                <span class="who-what"><em>{eventWords(e.eventType, e.eventOther)}</em>{days !== null && days >= 0 && days <= 60 && <strong> · in {days} day{days === 1 ? '' : 's'}</strong>}{e.location && <> · {e.location}</>}</span>
+                <span class="who-meta">{e.phone}{e.callTime && <> (call in the {e.callTime.toLowerCase()})</>} <span aria-hidden="true">·</span> <span class="font-mono">{e.ref}</span>{!e.notifiedAt && <span class="text-garnet"> · alert email not sent</span>}</span>
+              </span>
+              <span class="side">
+                <span class={`seal seal-${e.status}`}>{stageLabel(e.status)}</span>
+                <span class="text-[.82rem] text-muted" title={e.createdAt.toISOString()}>{ago(e.createdAt)}</span>
+              </span>
+            </a>
+          </li>
+        );
+      })}
+    </ol>
+  )}
+
+  {(page > 1 || more) && (
+    <nav aria-label="Pages" class="mt-6 flex justify-between">
+      {page > 1 ? <a class="btn-quiet" href={link({ page: page - 1 })}>← Newer</a> : <span />}
+      {more && <a class="btn-quiet" href={link({ page: page + 1 })}>Older →</a>}
+    </nav>
+  )}
+</Staff>
+
+<style>
+  .ledger { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(6.6rem, 1fr); overflow-x: auto; border-top: 1px solid var(--color-champagne); border-bottom: 1px solid var(--color-linen); margin-inline: -1.1rem; padding-inline: 1.1rem; scrollbar-width: none; }
+  @media (min-width: 1024px) { .ledger { margin-inline: 0; padding-inline: 0; } }
+  .cell { position: relative; display: flex; flex-direction: column; gap: .3rem; padding: .9rem .9rem 1rem; border-right: 1px solid var(--color-linen); transition: background-color .25s; }
+  .cell:last-child { border-right: 0; }
+  .cell:hover { background: rgb(255 255 255 / .6); }
+  .cell .num { font-family: var(--font-serif); font-size: 2.1rem; line-height: 1; color: var(--color-charcoal); }
+  .cell.is-new .num { color: var(--color-garnet); }
+  .cell.is-on { background: #fff; }
+  .cell.is-on::before { content: ''; position: absolute; left: 0; right: 0; top: -1px; height: 2px; background: var(--color-garnet); }
+  .cell.is-on .small-caps { color: var(--color-charcoal); }
+
+  .search { display: flex; align-items: center; gap: .7rem; border-bottom: 1px solid var(--color-mist); color: var(--color-muted); }
+  .search:focus-within { border-bottom-color: var(--color-charcoal); }
+  .search input { flex: 1; min-width: 0; min-height: 50px; background: transparent; color: var(--color-charcoal); font-size: 1rem; }
+  .search input:focus { outline: none; }
+
+  .book > li + li { border-top: 1px solid var(--color-linen); }
+  .entry { position: relative; display: grid; grid-template-columns: 3.6rem 1fr; gap: .2rem 1rem; padding: 1.1rem 1.1rem 1.15rem; transition: background-color .25s; }
+  .entry:hover { background: #FCFAF7; }
+  .entry.is-new::before { content: ''; position: absolute; left: 0; top: 1rem; bottom: 1rem; width: 2px; background: var(--color-garnet); }
+  .when { grid-row: span 2; height: fit-content; display: flex; flex-direction: column; align-items: center; padding: .4rem 0; border: 1px solid var(--color-linen); border-radius: 4px; background: var(--color-pearl); }
+  .when-d { font-family: var(--font-serif); font-size: 1.7rem; line-height: 1; }
+  .when-m { margin-top: .15rem; font-size: .6rem; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--color-muted); }
+  .who { display: flex; flex-direction: column; min-width: 0; }
+  .who-name { font-family: var(--font-serif); font-size: 1.45rem; line-height: 1.15; }
+  .who-what { color: var(--color-muted); font-size: .95rem; }
+  .who-what strong { color: var(--color-garnet); font-weight: 500; }
+  .who-meta { margin-top: .2rem; font-size: .82rem; color: var(--color-muted); overflow-wrap: anywhere; }
+  .side { grid-column: 2; display: flex; align-items: center; justify-content: space-between; gap: .8rem; margin-top: .35rem; }
+  @media (min-width: 720px) {
+    .entry { grid-template-columns: 4rem 1fr auto; align-items: center; padding: 1.2rem 1.6rem; }
+    .when { grid-row: auto; }
+    .side { grid-column: 3; flex-direction: column; align-items: flex-end; margin-top: 0; }
+  }
+</style>

@@ -1,0 +1,86 @@
+---
+// Joining the team from an invite link: the person chooses their own password, then signs in.
+// The link works once, only until it expires, and only for the email the admin typed.
+import { and, eq, gt, isNull } from 'drizzle-orm';
+import { randomBytes } from 'node:crypto';
+import { hashPassword } from 'better-auth/crypto';
+import Staff from '../../layouts/Staff.astro';
+import { db, schema } from '../../lib/db';
+import { PASSWORD_MIN, PASSWORD_MAX } from '../../lib/auth';
+import { hashToken } from '../../lib/staff';
+
+export const prerender = false;
+
+const d = db();
+if (!d) return new Response('The database is not connected.', { status: 503 });
+if (Astro.locals.user) return Astro.redirect('/staff', 303);
+
+const I = schema.staffInvites, U = schema.users;
+const token = String(Astro.url.searchParams.get('token') ?? '');
+const live = (h: string) => and(eq(I.tokenHash, h), isNull(I.usedAt), isNull(I.revokedAt), gt(I.expiresAt, new Date()));
+const hash = /^[A-Za-z0-9_-]{43}$/.test(token) ? hashToken(token) : '';
+let [invite] = hash ? await d.select().from(I).where(live(hash)).limit(1) : [];
+let error = '';
+
+if (invite && Astro.request.method === 'POST') {
+  const form = await Astro.request.formData().catch(() => null);
+  const p1 = String(form?.get('password') ?? ''), p2 = String(form?.get('confirm') ?? '');
+  if (p1.length < PASSWORD_MIN) error = `Use at least ${PASSWORD_MIN} characters. A short sentence is easy to remember and hard to guess.`;
+  else if (p1.length > PASSWORD_MAX) error = `Keep the password under ${PASSWORD_MAX} characters.`;
+  else if (p1 !== p2) error = 'The two passwords don\'t match. Type them again.';
+  else {
+    // claim the invite first, in one statement, so the same link can never make two accounts
+    const [claimed] = await d.update(I).set({ usedAt: new Date() }).where(and(eq(I.id, invite.id), live(hash))).returning();
+    if (!claimed) invite = undefined as never;
+    else {
+      try {
+        const id = randomBytes(24).toString('base64url'), now = new Date();
+        const pw = await hashPassword(p1);
+        await d.batch([
+          d.insert(U).values({ id, name: claimed.name, email: claimed.email, role: claimed.role, emailVerified: false, createdAt: now, updatedAt: now }),
+          d.insert(schema.accounts).values({ id: randomBytes(24).toString('base64url'), accountId: id, providerId: 'credential', userId: id, password: pw, createdAt: now, updatedAt: now }),
+        ]);
+        return Astro.redirect('/staff/login?joined=1', 303);
+      } catch (err) {
+        await d.update(I).set({ usedAt: null }).where(eq(I.id, claimed.id));     // give the link back
+        console.error('[staff] join failed:', err instanceof Error ? err.message : err);
+        error = 'That email already has an account, or something went wrong. Ask the admin for help.';
+      }
+    }
+  }
+  if (error) Astro.response.status = 422;
+}
+if (!invite) Astro.response.status = 410;
+---
+<Staff title="Join the team" bare>
+  <div>
+    {!invite ? (
+      <>
+        <p class="eyebrow">Invitation</p>
+        <h1 class="title">This link <em>doesn't work</em></h1>
+        <p class="mt-3 text-muted">It may have been used already, cancelled, or it is older than 7 days. Ask the admin to send you a new invite link.</p>
+        <a class="btn-ghost mt-6" href="/staff/login">Go to sign in</a>
+      </>
+    ) : (
+      <>
+        <p class="eyebrow">Welcome to the team</p>
+        <h1 class="title">Hello, <em>{invite.name.split(' ')[0]}</em></h1>
+        <p class="mt-3 text-muted">Choose a password for <strong class="font-medium text-charcoal">{invite.email}</strong>. Only you will know it.</p>
+        {error && <p class="note-warn mt-5" role="alert">{error}</p>}
+        <form method="post" class="sheet mt-7 space-y-5 p-5 md:p-7">
+          <input type="email" name="username" value={invite.email} autocomplete="username" hidden readonly />
+          <div>
+            <label class="flabel" for="password">New password</label>
+            <input class="field" id="password" name="password" type="password" autocomplete="new-password" required minlength={PASSWORD_MIN} maxlength={PASSWORD_MAX} aria-describedby="pw-hint" />
+            <p id="pw-hint" class="mt-1.5 text-[.85rem] text-muted">At least {PASSWORD_MIN} characters.</p>
+          </div>
+          <div>
+            <label class="flabel" for="confirm">Type it again</label>
+            <input class="field" id="confirm" name="confirm" type="password" autocomplete="new-password" required minlength={PASSWORD_MIN} maxlength={PASSWORD_MAX} />
+          </div>
+          <button class="btn-dark w-full" type="submit">Set password</button>
+        </form>
+      </>
+    )}
+  </div>
+</Staff>
