@@ -12,7 +12,6 @@ export const enquiries = pgTable('enquiries', {
   eventDate: date('event_date'),
   location: text('location'),
   guests: text('guests'),
-  ideas: text('ideas'),
   status: text('status').notNull().default('new'),        // new, replied, in_discussion, deposit_received, booked, closed
   sourcePage: text('source_page'),                        // the page the form was sent from
   ipHash: text('ip_hash'),                                // salted hash, only for spam limits (no raw IP stored)

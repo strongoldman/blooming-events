@@ -11,7 +11,7 @@ const MAX_ATTEMPTS = 8;
 function payload(e: Enquiry) {
   return {
     ref: e.ref, name: e.name, phone: e.phone, email: e.email, eventType: e.eventType, eventOther: e.eventOther,
-    eventDate: e.eventDate, location: e.location, guests: e.guests, ideas: e.ideas, sourcePage: e.sourcePage,
+    eventDate: e.eventDate, location: e.location, guests: e.guests, sourcePage: e.sourcePage,
     createdAt: e.createdAt,
   };
 }
