@@ -1,0 +1,55 @@
+---
+import { site } from '../data/site';
+const types = ['Wedding', 'Birthday', 'Engagement', 'Corporate', 'Styling only', 'Other'];
+const field = 'mt-2 w-full rounded-[6px] border border-charcoal/20 bg-pearl px-4 py-3 text-charcoal placeholder:text-muted/70 focus:border-garnet focus:outline-none';
+---
+<section id="quote" class="bg-linen px-5 py-28 md:px-8" aria-labelledby="quote-h">
+  <div class="mx-auto grid max-w-[1200px] gap-14 md:grid-cols-[1fr_1.3fr]">
+    <div>
+      <p class="label text-muted">Request a quote</p>
+      <h2 id="quote-h" class="mt-4 text-[clamp(2.6rem,6vw,4.5rem)]">Let's begin <em class="text-garnet">your story.</em></h2>
+      <p class="mt-5 max-w-[40ch] text-muted">Every event is quoted individually. Share a few details and a member of our team will reply personally.</p>
+      <dl class="mt-10 space-y-5 text-[.98rem]">
+        <div><dt class="label text-muted">Studio</dt><dd class="mt-1">{site.address}</dd></div>
+        <div><dt class="label text-muted">Calls, during the day</dt><dd class="mt-1">{site.phones.map((p, i) => <>{i > 0 && ' · '}<a class="underline decoration-champagne underline-offset-4" href={`tel:${p.tel}`}>{p.display}</a></>)}</dd></div>
+      </dl>
+    </div>
+    <!-- Phase 6 wires this to the server (saved enquiry + n8n alert). Until then it opens WhatsApp with the details filled in. -->
+    <form id="quote-form" class="grid gap-5 sm:grid-cols-2" novalidate>
+      <label class="text-[.92rem]">Your name<input class={field} name="name" autocomplete="name" required /></label>
+      <label class="text-[.92rem]">Phone or WhatsApp<input class={field} name="phone" type="tel" autocomplete="tel" inputmode="tel" required placeholder="0803 000 0000" /></label>
+      <label class="text-[.92rem]">Event type<select class={field} name="type">{types.map((t) => <option>{t}</option>)}</select></label>
+      <label class="text-[.92rem]">Event date<input class={field} name="date" type="date" /></label>
+      <label class="text-[.92rem]">Location<input class={field} name="location" placeholder="Benin City" /></label>
+      <label class="text-[.92rem]">Number of guests<input class={field} name="guests" inputmode="numeric" placeholder="150" /></label>
+      <label class="text-[.92rem] sm:col-span-2">Colours, theme or ideas<textarea class={`${field} min-h-[120px]`} name="ideas" placeholder="Wine and gold, garden feel, lots of candles"></textarea></label>
+      <p id="quote-error" class="text-[.92rem] text-garnet sm:col-span-2" role="alert"></p>
+      <div class="flex flex-wrap items-center gap-4 sm:col-span-2">
+        <button class="btn-primary" type="submit">Request a quote</button>
+        <span class="text-[.88rem] text-muted">A real person replies, never a bot.</span>
+      </div>
+    </form>
+  </div>
+</section>
+<script>
+  const form = document.getElementById('quote-form') as HTMLFormElement;
+  const err = document.getElementById('quote-error')!;
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const d = new FormData(form);
+    const name = String(d.get('name') || '').trim();
+    const phone = String(d.get('phone') || '').trim();
+    if (!name || phone.replace(/\D/g, '').length < 10) {
+      err.textContent = !name ? 'Add your name so we know who to reply to.' : 'Add a phone or WhatsApp number we can reach you on.';
+      return;
+    }
+    err.textContent = '';
+    const lines = [
+      `Hello Blooming Events, I'd like a quote.`,
+      `Name: ${name}`, `Phone: ${phone}`, `Event: ${d.get('type')}`,
+      d.get('date') && `Date: ${d.get('date')}`, d.get('location') && `Location: ${d.get('location')}`,
+      d.get('guests') && `Guests: ${d.get('guests')}`, d.get('ideas') && `Ideas: ${d.get('ideas')}`,
+    ].filter(Boolean);
+    window.open('https://wa.me/2347015199071?text=' + encodeURIComponent(lines.join('\n')), '_blank', 'noopener');
+  });
+</script>

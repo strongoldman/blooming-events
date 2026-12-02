@@ -1,0 +1,28 @@
+---
+// Placeholder frame for photos and short muted video loops.
+// When real media arrives: pass `src` (image) or `video` + `poster`.
+interface Props { label: string; class?: string; shape?: 'rect' | 'arch'; video?: string; poster?: string; src?: string }
+const { label, class: cls = '', shape = 'rect', video, poster, src } = Astro.props;
+const radius = shape === 'arch' ? 'rounded-t-[999px] rounded-b-[6px]' : 'rounded-[6px]';
+---
+<figure class={`media relative overflow-hidden ${radius} ${cls}`}>
+  {video ? (
+    <video class="h-full w-full object-cover" muted loop playsinline preload="none" poster={poster} data-autoplay-visible aria-label={label}>
+      <source src={video} type="video/mp4" />
+    </video>
+  ) : src ? (
+    <img class="h-full w-full object-cover" src={src} alt={label} loading="lazy" decoding="async" />
+  ) : (
+    <div class="placeholder h-full w-full" role="img" aria-label={`${label} (photo coming)`}>
+      <span class="label absolute bottom-3 left-3 text-[.6rem] text-garnet/70">{label}</span>
+    </div>
+  )}
+</figure>
+<style>
+  .placeholder {
+    background:
+      radial-gradient(120% 80% at 30% 20%, rgb(242 184 191 / .55), transparent 60%),
+      radial-gradient(90% 70% at 80% 90%, rgb(205 176 138 / .35), transparent 60%),
+      #E4D9CF;
+  }
+</style>

@@ -1,6 +1,24 @@
 ---
 import Base from '../layouts/Base.astro';
+import Hero from '../components/Hero.astro';
+import Statement from '../components/Statement.astro';
+import Moments from '../components/Moments.astro';
+import Work from '../components/Work.astro';
+import Services from '../components/Services.astro';
+import Process from '../components/Process.astro';
+import Faq from '../components/Faq.astro';
+import QuoteSection from '../components/QuoteSection.astro';
 ---
-<Base title="Blooming Events · Event planning and styling in Benin City" description="Event planning and styling in Benin City, anywhere in Nigeria.">
-  <section class="on-dark grid min-h-[70vh] place-items-center bg-charcoal pt-24 text-pearl"><h1 class="text-6xl">Turning moments <em class="text-petal">into memories.</em></h1></section>
+<Base
+  title="Blooming Events · Event planner in Benin City"
+  description="Event planning and styling in Benin City and anywhere in Nigeria: weddings, birthdays, engagements and corporate events. Request a personal quote."
+>
+  <Hero />
+  <Statement />
+  <Moments />
+  <Work />
+  <Services />
+  <Process />
+  <Faq />
+  <QuoteSection />
 </Base>

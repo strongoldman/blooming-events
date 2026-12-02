@@ -1,0 +1,30 @@
+---
+import { steps } from '../data/home';
+---
+<section class="on-dark bg-charcoal px-5 py-28 text-pearl md:px-8" aria-labelledby="process-h">
+  <div class="mx-auto max-w-[1200px]">
+    <p class="label text-petal">How we work</p>
+    <h2 id="process-h" class="mt-4 text-[clamp(2.6rem,6vw,4.5rem)] font-medium">Calm from the first call <em class="text-petal">to your day.</em></h2>
+    <div class="relative mt-16">
+      <div class="line absolute left-0 right-0 top-[1.05rem] hidden h-px origin-left bg-rose md:block" data-line></div>
+      <ol class="grid gap-10 md:grid-cols-4">
+        {steps.map((s, i) => (
+          <li class="reveal relative">
+            <span class="relative z-10 grid h-9 w-9 place-items-center rounded-full border border-petal bg-charcoal font-serif text-[1.2rem] text-petal">{i + 1}</span>
+            <h3 class="mt-5 text-[1.9rem] font-medium">{s.name}</h3>
+            <p class="mt-2 text-mist">{s.text}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </div>
+</section>
+<style>
+  .line { transform: scaleX(0); transition: transform 2.2s var(--ease-bloom); }
+  .line.is-in { transform: scaleX(1); }
+  @media (prefers-reduced-motion: reduce) { .line { transform: none; } }
+</style>
+<script>
+  const line = document.querySelector('[data-line]');
+  if (line) new IntersectionObserver(([e], o) => { if (e.isIntersecting) { line.classList.add('is-in'); o.disconnect(); } }, { threshold: 0.5 }).observe(line);
+</script>

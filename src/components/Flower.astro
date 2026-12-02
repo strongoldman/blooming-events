@@ -1,0 +1,56 @@
+---
+// TEMPORARY stand-in. Phase 3 replaces this with the Blender-rendered bloom
+// (canvas frame player + petal hit areas). Keep the same props and labels.
+import { collections } from '../data/home';
+const petals = collections.map((c, i) => ({ ...c, angle: i * 60 }));
+---
+<div class="flower relative mx-auto aspect-square w-[min(78vw,420px)]" data-flower>
+  <div class="absolute inset-[6%] rounded-full bg-petal/45 blur-2xl" aria-hidden="true"></div>
+  <svg viewBox="0 0 400 400" class="relative h-full w-full overflow-visible" aria-hidden="true">
+    <g class="ring outer">
+      {petals.map((p) => (
+        <ellipse cx="200" cy="112" rx="52" ry="92" fill="url(#gOuter)" style={`--a:${p.angle}deg`} class="petal" />
+      ))}
+    </g>
+    <g class="ring inner">
+      {petals.map((p) => (
+        <ellipse cx="200" cy="140" rx="36" ry="62" fill="url(#gInner)" style={`--a:${p.angle + 30}deg`} class="petal" />
+      ))}
+    </g>
+    <g class="ring core">
+      {[0, 72, 144, 216, 288].map((a) => <ellipse cx="200" cy="168" rx="20" ry="34" fill="#D2485C" style={`--a:${a + 12}deg`} class="petal" />)}
+    </g>
+    <circle class="centre" cx="200" cy="200" r="20" fill="#CDB08A" />
+    <defs>
+      <radialGradient id="gOuter" cx="50%" cy="100%" r="100%"><stop offset="0" stop-color="#8E1B2E" /><stop offset=".55" stop-color="#B4233A" /><stop offset="1" stop-color="#D2485C" /></radialGradient>
+      <radialGradient id="gInner" cx="50%" cy="100%" r="100%"><stop offset="0" stop-color="#6E1322" /><stop offset="1" stop-color="#B4233A" /></radialGradient>
+    </defs>
+  </svg>
+  <ul class="labels" aria-label="Our collections">
+    {petals.map((p) => (
+      <li style={`--a:${p.angle}deg`}>
+        <a href={`/our-work#${p.slug}`} class="label text-garnet hover:text-charcoal">{p.name}</a>
+      </li>
+    ))}
+  </ul>
+</div>
+
+<style>
+  .petal { transform-origin: 200px 200px; transform: rotate(var(--a)) scale(.12); opacity: 0; animation: bloom 1.6s var(--ease-bloom) forwards; }
+  .outer .petal { animation-delay: .2s; }
+  .inner .petal { animation-delay: .75s; }
+  .core .petal { animation-delay: 1.2s; }
+  .centre { transform-origin: 200px 200px; transform: scale(0); animation: pop 1s var(--ease-bloom) 1.7s forwards; }
+  @keyframes bloom { to { transform: rotate(var(--a)) scale(1); opacity: 1; } }
+  @keyframes pop { to { transform: scale(1); } }
+  .flower { container-type: inline-size; }
+  .labels li { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(var(--a)) translateY(-54cqw) rotate(calc(-1 * var(--a))); opacity: 0; animation: fade .8s ease 2.4s forwards; }
+  .labels a { display: inline-block; padding: 10px 6px; background: rgb(239 232 225 / .8); border-radius: 999px; white-space: nowrap; }
+  @keyframes fade { to { opacity: 1; } }
+  @media (max-width: 640px) { .labels { display: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .petal { transform: rotate(var(--a)); opacity: 1; animation: none; }
+    .centre { transform: none; animation: none; }
+    .labels li { opacity: 1; animation: none; }
+  }
+</style>

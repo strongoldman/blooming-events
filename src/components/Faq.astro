@@ -1,0 +1,31 @@
+---
+import { faqs } from '../data/home';
+interface Props { limit?: number }
+const { limit } = Astro.props;
+const list = limit ? faqs.slice(0, limit) : faqs;
+---
+<section class="bg-pearl px-5 py-28 md:px-8" aria-labelledby="faq-h">
+  <div class="mx-auto grid max-w-[1200px] gap-12 md:grid-cols-[1fr_1.6fr]">
+    <div>
+      <p class="label text-muted">Questions</p>
+      <h2 id="faq-h" class="mt-4 text-[clamp(2.6rem,6vw,4.5rem)]">You asked, <em class="text-garnet">we answer.</em></h2>
+      <p class="mt-4 max-w-[34ch] text-muted">Still unsure? A real person is one message away.</p>
+      <a href="/contact" class="mt-6 inline-block py-3 font-medium underline decoration-champagne underline-offset-8 hover:decoration-garnet">Talk to a person</a>
+    </div>
+    <div>
+      {list.map((f) => (
+        <details class="group border-t border-charcoal/12 last:border-b">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-6 py-6 font-serif text-[clamp(1.4rem,2.4vw,1.75rem)]">
+            {f.q}
+            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-charcoal/20 transition-transform duration-500 group-open:rotate-45" aria-hidden="true">+</span>
+          </summary>
+          <p class="max-w-[60ch] pb-7 text-muted">{f.a}</p>
+        </details>
+      ))}
+    </div>
+  </div>
+</section>
+<script type="application/ld+json" set:html={JSON.stringify({
+  '@context': 'https://schema.org', '@type': 'FAQPage',
+  mainEntity: list.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+})} />

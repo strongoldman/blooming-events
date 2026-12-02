@@ -1,0 +1,20 @@
+---
+import Media from './Media.astro';
+const moments = ['Reception entrance', 'Bridal table', 'First dance', 'Birthday cake reveal', 'Garden ceremony'];
+---
+<section class="bg-pearl pb-24" aria-labelledby="moments-h">
+  <div class="mx-auto flex max-w-[1200px] items-end justify-between px-5 md:px-8">
+    <h2 id="moments-h" class="label text-muted">Moments from our events</h2>
+    <p class="hidden text-[.85rem] text-muted md:block">Short clips, sound off</p>
+  </div>
+  <div class="moments mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 md:px-8">
+    {moments.map((m, i) => (
+      <Media label={m} shape={i % 2 ? 'rect' : 'arch'} class={`reveal h-[340px] w-[72vw] max-w-[260px] shrink-0 snap-center md:h-[380px] ${i % 2 ? 'md:mt-10' : ''}`} />
+    ))}
+  </div>
+</section>
+<style>
+  .moments { scrollbar-width: none; }
+  .moments::-webkit-scrollbar { display: none; }
+  @media (min-width: 1100px) { .moments { justify-content: center; } }
+</style>
