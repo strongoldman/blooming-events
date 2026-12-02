@@ -6,3 +6,7 @@ dist
 .env.*
 !.env.example
 *.local.md
+design/media-source/
+*.MOV
+*.mov
+design/blender/renders/
