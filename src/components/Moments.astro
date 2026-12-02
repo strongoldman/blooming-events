@@ -5,6 +5,7 @@ import headTable from '../assets/photos/event-head-table.jpg';
 import room from '../assets/photos/event-reception-room.jpg';
 import arch from '../assets/photos/event-arch-walkway.jpg';
 import tribute from '../assets/photos/event-tribute-wall.jpg';
+import { collections } from '../data/home';
 
 // Stills from a Blooming Events celebration (used with permission).
 // Short muted clips replace these when original footage arrives.
@@ -16,7 +17,7 @@ const moments = [
   { image: tribute, label: 'Tribute wall with portraits and framed messages', position: '62% 55%' },
 ];
 ---
-<section class="bg-pearl pb-24" aria-labelledby="moments-h">
+<section id="work" class="bg-pearl pb-24" aria-labelledby="moments-h">
   <div class="mx-auto flex max-w-[1200px] items-end justify-between px-5 md:px-8">
     <h2 id="moments-h" class="label text-muted">Moments from our events</h2>
     <p class="hidden text-[.85rem] text-muted md:block">Swipe to see more</p>
@@ -34,6 +35,12 @@ const moments = [
       />
     ))}
   </div>
+  <nav class="mx-auto mt-10 flex max-w-[1200px] flex-wrap items-baseline justify-center gap-x-6 gap-y-2 px-5 text-center md:px-8" aria-label="Open an album">
+    <span class="font-serif text-[1.5rem] italic text-muted">Open an album:</span>
+    {collections.map((c) => (
+      <a href={`/our-work#${c.slug}`} class="font-serif text-[1.5rem] text-charcoal underline decoration-champagne decoration-1 underline-offset-8 hover:text-garnet hover:decoration-garnet">{c.name}</a>
+    ))}
+  </nav>
 </section>
 <style>
   .moments { scrollbar-width: none; }
