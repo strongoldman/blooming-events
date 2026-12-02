@@ -7,7 +7,7 @@ import { site } from '../data/site';
   <nav class="mx-auto flex max-w-[1200px] items-center justify-between px-5 py-4 md:px-8" aria-label="Main">
     <Logo />
     <ul class="hidden items-center gap-8 text-[.92rem] lg:flex">
-      {site.nav.map((n) => <li><a class="nav-link" href={n.href}>{n.label}</a></li>)}
+      {site.nav.map((n) => <li><a class="nav-link" href={n.href} data-plan={n.plan ? '' : undefined}>{n.label}</a></li>)}
     </ul>
     <div class="flex items-center gap-2">
       <a href="/#plan" data-plan class="btn-primary hidden !min-h-[42px] whitespace-nowrap !px-5 text-[.9rem] sm:inline-flex">Plan your event</a>
@@ -18,7 +18,7 @@ import { site } from '../data/site';
   </nav>
   <div id="mobile-menu" hidden class="bg-charcoal px-6 pb-8 pt-2 text-pearl lg:hidden">
     <ul class="font-serif text-[1.8rem]">
-      {site.nav.map((n) => <li><a class="block py-2" href={n.href}>{n.label}</a></li>)}
+      {site.nav.map((n) => <li><a class="block py-2" href={n.href} data-plan={n.plan ? '' : undefined}>{n.label}</a></li>)}
     </ul>
     <a href="/#plan" data-plan class="btn-primary mt-6 w-full">Plan your event</a>
   </div>
@@ -33,12 +33,14 @@ import { site } from '../data/site';
   };
   onScroll();
   addEventListener('scroll', onScroll, { passive: true });
-  btn.addEventListener('click', () => {
-    const open = btn.getAttribute('aria-expanded') === 'true';
-    btn.setAttribute('aria-expanded', String(!open));
-    btn.setAttribute('aria-label', open ? 'Open menu' : 'Close menu');
-    menu.hidden = open;
-  });
+  const setOpen = (open: boolean) => {
+    btn.setAttribute('aria-expanded', String(open));
+    btn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    menu.hidden = !open;
+  };
+  btn.addEventListener('click', () => setOpen(btn.getAttribute('aria-expanded') !== 'true'));
+  // a link in the phone menu (e.g. Services further down this page) closes the menu
+  menu.querySelectorAll('a:not([data-plan])').forEach((a) => a.addEventListener('click', () => setOpen(false)));
 </script>
 <style>
   .is-solid { background: rgb(247 243 238 / .95); color: var(--color-charcoal); backdrop-filter: blur(8px); box-shadow: 0 1px 0 rgb(38 39 44 / .08); }

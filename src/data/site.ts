@@ -13,11 +13,11 @@ export const site = {
   // Handles still needed from the client
   instagram: '',
   tiktok: '',
+  // Menu. "plan: true" opens the Plan your event popup (the link still works without JavaScript).
+  // About comes back once her story and photos arrive (questions in docs/about-questions.md).
   nav: [
-    { href: '/about', label: 'About' },
-    { href: '/services', label: 'Services' },
+    { href: '/#services', label: 'Services' },
     { href: '/our-work', label: 'Our work' },
-    { href: '/faq', label: 'FAQ' },
-    { href: '/contact', label: 'Contact' },
-  ],
+    { href: '/#plan', label: 'Contact', plan: true },
+  ] as { href: string; label: string; plan?: boolean }[],
 };

@@ -1,0 +1,81 @@
+---
+// Privacy notice (Nigeria Data Protection Act 2023). Written from what the site actually does:
+// the Plan your event form, the Neon database, n8n alerts and Gmail. Keep it in step with
+// src/pages/api/enquiry.ts and src/lib/n8n.ts when either changes.
+// Retention period and privacy contact are drafts until the owner confirms them (docs/about-questions.md).
+import Base from '../layouts/Base.astro';
+import { site } from '../data/site';
+const updated = '2 December 2026';
+const tel = site.phones.map((p) => ({ href: `tel:${p.tel}`, text: p.display }));
+---
+<Base title="Privacy · Blooming Events" description="How Blooming Events uses the details you share when you plan an event with us, and your rights under the Nigeria Data Protection Act.">
+  <article class="privacy bg-pearl px-5 pb-24 pt-32 md:px-8 md:pt-36">
+    <div class="mx-auto max-w-[68ch]">
+      <p class="label text-muted">Privacy</p>
+      <h1 class="mt-4 text-[clamp(2.4rem,5.5vw,3.8rem)] leading-[1.05]">Your details, <em class="text-garnet">kept with care.</em></h1>
+      <p class="lead mt-6">When you ask us to plan your event, you trust us with your name and number. This page explains, in plain words, what we keep, why, who helps us, and what you can ask us to do.</p>
+      <p class="mt-3 text-[.9rem] text-muted">Last updated {updated}</p>
+
+      <h2>Who we are</h2>
+      <p>Blooming Events, an event planning and styling business at {site.address}. We decide how the details you send us are used. You can reach us during the day on{' '}
+        {tel.map((t, i) => <>{i > 0 && ' or '}<a href={t.href}>{t.text}</a></>)}, or by replying to any email from us.</p>
+
+      <h2>What we collect</h2>
+      <p>Only what you type into the <strong>Plan your event</strong> form:</p>
+      <ul>
+        <li>your name, phone or WhatsApp number and email address</li>
+        <li>the type of event, and a short description if you chose “Other event”</li>
+        <li>if you add them: the event date, number of guests and location</li>
+        <li>the page you sent the form from, and the time you sent it</li>
+      </ul>
+      <p>To stop spam, we also keep a scrambled code made from your internet address. It can't be turned back into the address; it only lets us limit how many requests come from one place in a few minutes.</p>
+      <p>This website does not use cookies, advertising trackers or social media pixels.</p>
+
+      <h2>Why we use it</h2>
+      <ul>
+        <li>to call, message or email you about the event you asked about</li>
+        <li>to email you a copy of your request with your reference number</li>
+        <li>to keep our website free of spam</li>
+      </ul>
+      <p>We use your details because you asked us to contact you about an event. We never sell them, never use them for advertising, and never add you to a mailing list.</p>
+
+      <h2>Who helps us</h2>
+      <p>A few trusted services store or carry your details for us, only to do the jobs above:</p>
+      <ul>
+        <li><strong>Neon</strong> keeps our enquiry records (servers in the United States)</li>
+        <li><strong>Vercel</strong> runs this website</li>
+        <li><strong>n8n</strong> passes each new request to our team (servers in Germany)</li>
+        <li><strong>Google (Gmail)</strong> sends our emails to you and to our team</li>
+      </ul>
+      <p>Because some of these services are outside Nigeria, your details may be stored abroad. We only use well-known providers that protect data with encryption and access controls. Only members of our team can see your request.</p>
+      <p>If you choose to message us on WhatsApp or call us, that conversation is also covered by WhatsApp's or your phone network's own privacy terms.</p>
+
+      <h2>How long we keep it</h2>
+      <p>If you don't go on to book with us, we delete your request two years after we last spoke. If you do book, we keep what we need for your event and our business records, and no longer than the law requires.</p>
+
+      <h2>Your rights</h2>
+      <p>Under the Nigeria Data Protection Act 2023 you can ask us to:</p>
+      <ul>
+        <li>tell you what details we hold about you and give you a copy</li>
+        <li>correct anything that is wrong</li>
+        <li>delete your details</li>
+        <li>stop contacting you</li>
+      </ul>
+      <p>Call us or reply to any email from us, and tell us your reference number (it starts with BE-) if you have it. We may ask a question to make sure it's really you. If you are not happy with how we handled your details, you can complain to the <a href="https://ndpc.gov.ng" rel="noopener">Nigeria Data Protection Commission</a>.</p>
+
+      <h2>Changes</h2>
+      <p>If we change how we use your details, we will update this page and the date at the top.</p>
+    </div>
+  </article>
+</Base>
+
+<style>
+  .privacy .lead { font-size: 1.12rem; color: var(--color-charcoal); }
+  .privacy h2 { margin-top: 2.6rem; font-size: clamp(1.6rem, 3.2vw, 2rem); line-height: 1.15; }
+  .privacy p, .privacy ul { margin-top: .9rem; }
+  .privacy ul { padding-left: 1.2rem; list-style: disc; }
+  .privacy li { margin-top: .35rem; padding-left: .2rem; }
+  .privacy li::marker { color: var(--color-garnet); }
+  .privacy a { text-decoration: underline; text-decoration-color: var(--color-champagne); text-underline-offset: 4px; }
+  .privacy a:hover { text-decoration-color: var(--color-garnet); }
+</style>

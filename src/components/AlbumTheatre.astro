@@ -35,7 +35,7 @@ const planType = ({ weddings: 'Wedding', birthdays: 'Birthday', tributes: 'Tribu
       <h2 set:html={album.finale.title} />
       <p class="lead">{album.finale.text}</p>
       <a class="cta" href="/#plan" data-plan={planType} data-cta>{album.finale.cta} <span>→</span></a>
-      <p class="others">Other albums:
+      <p class="others">Other albums:{' '}
         <a href="/our-work/weddings">Weddings</a> · <a href="/our-work/birthdays">Birthdays</a> · <a href="/our-work/tributes">Tributes</a>
       </p>
     </div>

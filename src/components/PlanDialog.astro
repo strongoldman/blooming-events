@@ -16,7 +16,7 @@ import { site } from '../data/site';
     <h2 id="plan-h" class="mt-3 text-[clamp(2rem,5vw,2.9rem)]">Let's begin <em class="text-garnet">your story.</em></h2>
     <p class="mt-3 max-w-[46ch] text-muted">Every event is quoted personally. Share a few details and a member of our team will reply.</p>
     <div class="mt-7"><EnquiryForm /></div>
-    <p class="calls">Prefer to talk? Call during the day:
+    <p class="calls">Prefer to talk? Call during the day:{' '}
       {site.phones.map((p, i) => <>{i > 0 && ' · '}<a href={`tel:${p.tel}`}>{p.display}</a></>)}
     </p>
   </div>

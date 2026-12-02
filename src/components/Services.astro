@@ -14,7 +14,7 @@ const first = services[0];
 const data = JSON.stringify(services.map((s) => ({ name: s.name, text: s.text, ghost: s.ghost, tags: s.tags })));
 const stemPath = 'M15 400 C 5 300, 25 200, 15 100 S 15 20, 15 10';
 ---
-<section class="svc" aria-labelledby="services-h" data-services={data}>
+<section id="services" class="svc scroll-mt-12" aria-labelledby="services-h" data-services={data}>
   <div class="pin" data-pin>
     <div class="ghost" data-ghost aria-hidden="true">{first.ghost}</div>
     <h2 id="services-h" class="label head">What we do</h2>
@@ -43,7 +43,6 @@ const stemPath = 'M15 400 C 5 300, 25 200, 15 100 S 15 20, 15 10';
         </div>
         <button class="pause" type="button" data-pause aria-label="Pause"></button>
       </div>
-      <a href="/services" class="more">See all services</a>
     </div>
 
     <div class="arch" data-arch aria-hidden="true">
@@ -101,8 +100,6 @@ const stemPath = 'M15 400 C 5 300, 25 200, 15 100 S 15 20, 15 10';
   .dot span { position: absolute; left: 10px; bottom: 6px; height: 2px; width: 0; border-radius: 2px; background: var(--color-rose); z-index: 1; }
   .pause { margin-left: 10px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgb(38 39 44 / .22); background: #fff; color: var(--color-charcoal); cursor: pointer; display: grid; place-items: center; }
   .pause :global(svg) { width: 12px; height: 12px; fill: currentColor; }
-  .more { display: inline-block; margin-top: 14px; padding: 10px 0; font-weight: 500; text-decoration: underline; text-decoration-color: var(--color-champagne); text-underline-offset: 8px; }
-  .more:hover { text-decoration-color: var(--color-garnet); }
   .sweep { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
   @media (max-width: 800px) {
     .pin { grid-template-columns: 1fr; align-content: center; gap: 22px; padding: 110px 22px 40px 58px; }
