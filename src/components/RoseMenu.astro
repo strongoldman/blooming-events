@@ -16,9 +16,13 @@ const zones = collections.map((c, i) => {
 ---
 <div class="rose-menu" data-rose-menu>
   <canvas class="fall" data-fall aria-hidden="true"></canvas>
-  <div class="rose-box" data-rose-box>
+  <div class="rose-box" data-rose-box style={`--rose:url(${rose.src})`}>
+    <div class="rays" aria-hidden="true"></div>
     <div class="glow" aria-hidden="true"></div>
-    <Image src={rose} alt="" widths={[480, 640]} sizes="(max-width: 640px) 86vw, 640px" loading="eager" fetchpriority="high" class="rose-img" />
+    <div class="tilt" data-tilt>
+      <Image src={rose} alt="" widths={[480, 640]} sizes="(max-width: 640px) 86vw, 640px" loading="eager" fetchpriority="high" class="rose-img" />
+      <div class="shine" aria-hidden="true"></div>
+    </div>
     <svg class="zones" viewBox="0 0 400 400">
       {zones.map((z, i) => (
         <a href={`/our-work/${z.slug}`} aria-label={`Open the ${z.name} album`} data-zone={i} data-slug={z.slug}>
@@ -41,15 +45,29 @@ const zones = collections.map((c, i) => {
 <canvas class="storm" data-storm aria-hidden="true"></canvas>
 
 <style>
-  .rose-menu { position: relative; display: flex; flex-direction: column; align-items: center; }
-  .fall { position: absolute; left: 50%; top: 0; width: 100vw; height: 140%; transform: translateX(-50%); pointer-events: none; z-index: 0; }
-  .rose-box { position: relative; width: min(64vh, 82vw, 640px); aspect-ratio: 1; z-index: 1; }
+  .rose-menu { display: flex; flex-direction: column; align-items: center; }
+  .fall { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+  .rose-box { position: relative; width: min(58vh, 82vw, 620px); aspect-ratio: 1; z-index: 1; }
+  .tilt { position: absolute; inset: 0; transition: transform .8s cubic-bezier(.2,.8,.2,1); transform-style: preserve-3d; }
+  .rose-box { perspective: 1200px; }
   .rose-box :global(.rose-img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
-    filter: drop-shadow(0 40px 50px rgb(90 10 25 / .28)) saturate(1.15) brightness(1.04);
+    filter: drop-shadow(0 40px 50px rgb(90 10 25 / .32)) saturate(1.38) contrast(1.08) brightness(1.1);
     animation: breathe 6s ease-in-out infinite; transform-origin: 50% 55%; }
+  /* a slow sweep of light across the petals, clipped to the rose's own shape */
+  .shine { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light; animation: breathe 6s ease-in-out infinite; transform-origin: 50% 55%;
+    -webkit-mask: var(--rose) center / contain no-repeat; mask: var(--rose) center / contain no-repeat;
+    background: linear-gradient(115deg, transparent 30%, rgb(255 235 225 / .9) 45%, rgb(255 210 215 / .5) 50%, transparent 62%) -150% 0 / 250% 100% no-repeat;
+    animation: breathe 6s ease-in-out infinite, sweep 5.5s ease-in-out infinite 1.2s; }
+  @keyframes sweep { 0% { background-position: -150% 0; } 55%, 100% { background-position: 250% 0; } }
+  /* soft rose-gold rays turning behind the bloom */
+  .rays { position: absolute; inset: -18%; border-radius: 50%; pointer-events: none; opacity: .55;
+    background: repeating-conic-gradient(from 0deg, rgb(255 190 200 / .0) 0deg 9deg, rgb(255 200 205 / .45) 12deg, rgb(230 200 150 / .0) 15deg 24deg);
+    -webkit-mask: radial-gradient(circle, #000 20%, transparent 68%); mask: radial-gradient(circle, #000 20%, transparent 68%);
+    filter: blur(6px); animation: spin 60s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
   @keyframes breathe { 0%, 100% { transform: rotate(-2.2deg) scale(1); } 50% { transform: rotate(2.2deg) scale(1.035); } }
-  .glow { position: absolute; inset: 12%; border-radius: 50%; background: radial-gradient(circle, rgb(255 140 155 / .35), transparent 65%); filter: blur(30px); animation: glow 6s ease-in-out infinite; }
-  @keyframes glow { 50% { transform: scale(1.12); opacity: .7; } }
+  .glow { position: absolute; inset: 4%; border-radius: 50%; background: radial-gradient(circle, rgb(255 120 140 / .55), rgb(255 190 170 / .18) 45%, transparent 68%); filter: blur(34px); animation: glow 6s ease-in-out infinite; }
+  @keyframes glow { 0%, 100% { transform: scale(.94); opacity: .75; } 50% { transform: scale(1.14); opacity: 1; } }
   .zones { position: absolute; inset: 0; width: 100%; height: 100%; }
   .zones path { fill: transparent; cursor: pointer; transition: fill .4s; }
   .zones a.lit path { fill: rgb(255 220 226 / .22); }
@@ -67,7 +85,7 @@ const zones = collections.map((c, i) => {
   .album-buttons a.lit { background: var(--color-charcoal); color: var(--color-pearl); }
   .storm { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 60; }
   @media (max-width: 900px) { .tag { display: none; } }
-  @media (prefers-reduced-motion: reduce) { .rose-box :global(.rose-img), .glow { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .rose-box :global(.rose-img), .glow, .shine, .rays { animation: none; } }
 </style>
 
 <script>
@@ -93,8 +111,9 @@ const zones = collections.map((c, i) => {
     const fall = menu.querySelector<HTMLCanvasElement>('[data-fall]')!;
     const fctx = fall.getContext('2d')!;
     const S = 0.5, petals: Petal[] = [];
+    const section = (fall.closest("section") as HTMLElement) || fall.parentElement!;
     let W = 0, H = 0, running = true, frame = 0, acc = 0, last = 0;
-    const size = () => { const r = fall.getBoundingClientRect(); W = r.width; H = r.height; fall.width = W * S; fall.height = H * S; };
+    const size = () => { W = section.clientWidth; H = section.clientHeight; fall.width = W * S; fall.height = H * S; };
     const roseAt = () => { const f = fall.getBoundingClientRect(), b = box.getBoundingClientRect(); return { x: b.left - f.left + b.width / 2, y: b.top - f.top + b.height * 0.66, r: b.width / 2 }; };
     const spawn = (burst = false) => {
       const R = roseAt();
@@ -106,7 +125,7 @@ const zones = collections.map((c, i) => {
       if (!running) return;
       if ((frame++ & 1) === 0) {
         const dt = Math.min(80, t - (last || t)); last = t; acc += dt;
-        if (acc > 240 && petals.length < 55) { acc = 0; spawn(); }
+        if (acc > 150 && petals.length < 95) { acc = 0; spawn(); }
         const R = roseAt();
         fctx.clearRect(0, 0, fall.width, fall.height);
         for (let i = petals.length - 1; i >= 0; i--) {
@@ -114,13 +133,18 @@ const zones = collections.map((c, i) => {
           p.life++; p.sway += 0.05;
           p.x += (p.vx! + Math.sin(p.sway) * 0.45) * 2; p.y += p.vy! * 2; p.vy = Math.min(p.vy! + 0.008, 1.6);
           p.rot += p.vr! * 2; p.flip += p.vf! * 2;
-          const fade = Math.min(1, p.life / 10) * Math.max(0, 1 - (p.y - R.y) / (R.r * 1.25));
+          const fade = Math.min(1, p.life / 10) * Math.min(1, Math.max(0, (H - p.y) / (H * 0.1)));   // fade only near the section's bottom edge
           drawPetal(fctx, p, fade, S);
-          if (fade <= 0 && p.life > 10) petals.splice(i, 1);
+          if (p.y > H) petals.splice(i, 1);
         }
       }
       requestAnimationFrame(tick);
     };
+    // the rose tilts gently toward the mouse
+    const tilt = menu.querySelector<HTMLElement>('[data-tilt]')!;
+    addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || reducedMotion()) return; const b = box.getBoundingClientRect();
+      const dx = (e.clientX - (b.left + b.width / 2)) / innerWidth, dy = (e.clientY - (b.top + b.height / 2)) / innerHeight;
+      tilt.style.transform = `rotateY(${dx * 16}deg) rotateX(${-dy * 12}deg)`; });
     if (!reducedMotion()) {
       size(); addEventListener('resize', size);
       setTimeout(() => { size(); for (let i = 0; i < 28; i++) setTimeout(() => spawn(true), i * 40); }, 700);
