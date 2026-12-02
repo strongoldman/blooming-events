@@ -5,6 +5,8 @@ import type { Collection } from '../data/home';
 interface Props { album: Collection }
 const { album } = Astro.props;
 const celebrate = album.theme === 'celebration';
+// the event type the "Plan your ..." popup starts on for this album
+const planType = ({ weddings: 'Wedding', birthdays: 'Birthday', tributes: 'Tribute or memorial' } as Record<string, string>)[album.slug] ?? 'Other event';
 ---
 <main class={`theatre theme-${album.theme}`} data-album={JSON.stringify(album)} aria-label={`${album.name} album`}>
   <canvas class="layer ambient" data-ambient aria-hidden="true"></canvas>
@@ -32,7 +34,7 @@ const celebrate = album.theme === 'celebration';
       <p class="label kicker">{album.finale.kicker}</p>
       <h2 set:html={album.finale.title} />
       <p class="lead">{album.finale.text}</p>
-      <a class="cta" href="/#quote" data-cta>{album.finale.cta} <span>→</span></a>
+      <a class="cta" href="/#plan" data-plan={planType} data-cta>{album.finale.cta} <span>→</span></a>
       <p class="others">Other albums:
         <a href="/our-work/weddings">Weddings</a> · <a href="/our-work/birthdays">Birthdays</a> · <a href="/our-work/tributes">Tributes</a>
       </p>

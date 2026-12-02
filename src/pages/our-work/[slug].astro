@@ -1,6 +1,7 @@
 ---
 import Bare from '../../layouts/Bare.astro';
 import AlbumTheatre from '../../components/AlbumTheatre.astro';
+import PlanDialog from '../../components/PlanDialog.astro';
 import { collections } from '../../data/home';
 
 export function getStaticPaths() {
@@ -14,4 +15,5 @@ const { album } = Astro.props;
   themeColor={album.theme === 'celebration' ? '#1A1619' : '#1C050B'}
 >
   <AlbumTheatre album={album} />
+  <PlanDialog />
 </Bare>

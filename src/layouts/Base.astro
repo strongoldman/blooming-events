@@ -3,6 +3,7 @@ import '../styles/global.css';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
 import FloatingContact from '../components/FloatingContact.astro';
+import PlanDialog from '../components/PlanDialog.astro';
 import { site } from '../data/site';
 
 interface Props { title: string; description: string }
@@ -46,6 +47,7 @@ const ld = {
     <main id="main"><slot /></main>
     <Footer />
     <FloatingContact />
+    <PlanDialog />
     <script>
       const io = new IntersectionObserver(
         (entries) => entries.forEach((e) => {

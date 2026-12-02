@@ -284,16 +284,18 @@ export function startAlbum(root: HTMLElement) {
   gctx.filter = 'blur(9px) saturate(1.4) brightness(.6)';
   setInterval(() => { if (video.readyState >= 2 && !video.paused) gctx.drawImage(video, -20, -20, 200, 130); }, 300);
   nextBtn.addEventListener('click', () => (idx === album.chapters.length - 1 && finale.classList.contains('on') ? null : go(idx + 1)));
+  const formOpen = () => !!document.querySelector('dialog[open]');   // the Plan popup is open: leave keys, wheel and swipes to it
   addEventListener('keydown', (e) => {
+    if (formOpen()) return;
     if (e.key === 'Escape') fullView(false);
     if (e.key === 'ArrowRight') go(idx + 1);
     if (e.key === 'ArrowLeft' && idx > 0) go(idx - 1);
   });
   let wheelLock = 0;
-  addEventListener('wheel', (e) => { if (Date.now() < wheelLock || !album.chapters.length) return; wheelLock = Date.now() + 1800; e.deltaY > 0 ? go(idx + 1) : idx > 0 && go(idx - 1); }, { passive: true });
+  addEventListener('wheel', (e) => { if (formOpen() || Date.now() < wheelLock || !album.chapters.length) return; wheelLock = Date.now() + 1800; e.deltaY > 0 ? go(idx + 1) : idx > 0 && go(idx - 1); }, { passive: true });
   let touchY: number | null = null;
   addEventListener('touchstart', (e) => (touchY = e.touches[0].clientY), { passive: true });
-  addEventListener('touchend', (e) => { if (touchY == null) return; const d = touchY - e.changedTouches[0].clientY; if (Math.abs(d) > 50 && album.chapters.length) d > 0 ? go(idx + 1) : idx > 0 && go(idx - 1); touchY = null; });
+  addEventListener('touchend', (e) => { if (touchY == null || formOpen()) { touchY = null; return; } const d = touchY - e.changedTouches[0].clientY; if (Math.abs(d) > 50 && album.chapters.length) d > 0 ? go(idx + 1) : idx > 0 && go(idx - 1); touchY = null; });
   addEventListener('pointermove', (e) => { if (root.classList.contains('full') || reduce) return; film.style.transform = `rotateX(${(e.clientY / innerHeight - .5) * -10}deg) rotateY(${(e.clientX / innerWidth - .5) * 14}deg)`; });
 
   // ------------------------------------------------------------------ start

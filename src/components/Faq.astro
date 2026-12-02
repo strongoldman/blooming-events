@@ -10,7 +10,7 @@ const list = limit ? faqs.slice(0, limit) : faqs;
       <p class="label text-muted">Questions</p>
       <h2 id="faq-h" class="mt-4 text-[clamp(2.6rem,6vw,4.5rem)]">You asked, <em class="text-garnet">we answer.</em></h2>
       <p class="mt-4 max-w-[34ch] text-muted">Still unsure? A real person is one message away.</p>
-      <a href="/contact" class="mt-6 inline-block py-3 font-medium underline decoration-champagne underline-offset-8 hover:decoration-garnet">Talk to a person</a>
+      <a href="/#plan" data-plan class="mt-6 inline-block py-3 font-medium underline decoration-champagne underline-offset-8 hover:decoration-garnet">Talk to a person</a>
     </div>
     <div>
       {list.map((f) => (
