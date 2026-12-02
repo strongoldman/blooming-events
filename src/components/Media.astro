@@ -11,12 +11,13 @@ interface Props {
   position?: string; // CSS object-position, e.g. "50% 30%"
   widths?: number[];
   sizes?: string;
+  quality?: number; // 1-100; 82 is visually lossless for AVIF/WebP photos
   video?: string;
   poster?: string;
 }
 const {
   label, class: cls = '', shape = 'rect', image, position = '50% 50%',
-  widths = [400, 700, 1000, 1400], sizes = '(max-width: 640px) 90vw, 33vw', video, poster,
+  widths = [480, 800, 1200, 1600, 2000], sizes = '(max-width: 640px) 90vw, 33vw', quality = 82, video, poster,
 } = Astro.props;
 const radius = shape === 'arch' ? 'rounded-t-[999px] rounded-b-[6px]' : 'rounded-[6px]';
 ---
@@ -32,6 +33,7 @@ const radius = shape === 'arch' ? 'rounded-t-[999px] rounded-b-[6px]' : 'rounded
       widths={widths}
       sizes={sizes}
       formats={['avif', 'webp']}
+      quality={quality}
       loading="lazy"
       decoding="async"
       class="h-full w-full object-cover"
