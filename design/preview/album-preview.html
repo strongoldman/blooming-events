@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Preview · rose to album (not part of the site)</title>
+<style>
+  @import url("../../node_modules/@fontsource/cormorant/300.css");
+  @import url("../../node_modules/@fontsource/cormorant/400.css");
+  @import url("../../node_modules/@fontsource/cormorant/400-italic.css");
+  @import url("../../node_modules/@fontsource/jost/400.css");
+  @import url("../../node_modules/@fontsource/jost/500.css");
+  :root { --pearl:#F7F3EE; --linen:#EFE8E1; --charcoal:#26272C; --garnet:#8E1B2E; --rose:#B4233A; --petal:#F2B8BF; --gold:#CDB08A; --muted:#5E595D; --wine:#14040A; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: clip; background: var(--linen); color: var(--charcoal); font-family: Jost, system-ui, sans-serif; cursor: default; }
+  .note { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); font-size: 11px; letter-spacing: .08em; background: #ffffff99; padding: 4px 12px; border-radius: 99px; z-index: 100; color: var(--muted); }
+  canvas.layer { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .label { font-size: 12px; letter-spacing: .24em; text-transform: uppercase; }
+
+  /* ---------------- the rose ---------------- */
+  #rose { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; transition: opacity 1s ease; z-index: 2; }
+  #rose.gone { opacity: 0; pointer-events: none; }
+  .rose-box { position: relative; width: min(66vh, 84vw); aspect-ratio: 1; }
+  .rose-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 40px 50px rgb(90 10 25 / .28)) saturate(1.15) brightness(1.04);
+    animation: breathe 6s ease-in-out infinite; transform-origin: 50% 55%; }
+  @keyframes breathe { 0%,100% { transform: rotate(-2.2deg) scale(1); } 50% { transform: rotate(2.2deg) scale(1.035); } }
+  .rose-box .glow { position: absolute; inset: 12%; border-radius: 50%; background: radial-gradient(circle, rgb(255 140 155 / .35), transparent 65%); filter: blur(30px); animation: glow 6s ease-in-out infinite; z-index: -1; }
+  @keyframes glow { 50% { transform: scale(1.12); opacity: .7; } }
+  .zones { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .zones path { fill: transparent; cursor: pointer; transition: fill .4s; }
+  .zones path.lit { fill: rgb(255 220 226 / .22); }
+  .tag { position: absolute; transform: translate(-50%, -50%); display: flex; gap: 12px; align-items: center; padding: 10px 22px; border-radius: 99px; background: var(--pearl); border: 1px solid #8E1B2E33;
+    font-family: Cormorant, serif; font-size: clamp(22px, 2.3vw, 30px); line-height: 1.05; text-align: left; cursor: pointer; box-shadow: 0 12px 30px -18px #5c061380; transition: background .35s, color .35s, transform .35s; white-space: nowrap; z-index: 3; }
+  .tag small { display: block; font-family: Jost; font-size: 10px; letter-spacing: .24em; text-transform: uppercase; color: var(--muted); }
+  .tag i { font-style: normal; color: var(--garnet); transition: transform .35s; }
+  .tag.lit { background: var(--garnet); color: var(--pearl); transform: translate(-50%, -50%) scale(1.06); }
+  .tag.lit small, .tag.lit i { color: var(--petal); }
+  .tag.lit i { transform: translateX(5px); }
+  #rose h1 { font-family: Cormorant, serif; font-weight: 400; font-size: clamp(38px, 6vw, 72px); line-height: 1; margin-top: 4px; z-index: 3; }
+  #rose h1 em { color: var(--garnet); }
+  .btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 18px; z-index: 3; }
+  .btns button { min-height: 46px; padding: 0 22px; border-radius: 99px; border: 1px solid var(--charcoal); background: transparent; font: inherit; cursor: pointer; transition: background .3s, color .3s; }
+  .btns button:hover, .btns button.lit { background: var(--charcoal); color: var(--pearl); }
+  @media (max-width: 760px) { .tag { display: none; } }
+
+  /* ---------------- the album theatre ---------------- */
+  #album { position: fixed; inset: 0; background: radial-gradient(120% 90% at 60% 40%, #3A0A14 0%, #1C050B 45%, #0C0205 100%); opacity: 0; pointer-events: none; transition: opacity 1.1s ease; z-index: 5; color: #F4E9E2; overflow: clip; }
+  #album.on { opacity: 1; pointer-events: auto; }
+  #album .vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 55%, rgb(0 0 0 / .55) 100%); pointer-events: none; }
+  .light-leak { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; filter: blur(80px); opacity: .32; mix-blend-mode: screen; pointer-events: none; }
+  .leak1 { background: #B4233A; left: -20vmax; top: -25vmax; animation: drift1 18s ease-in-out infinite; }
+  .leak2 { background: #CDB08A; right: -30vmax; bottom: -35vmax; opacity: .18; animation: drift2 22s ease-in-out infinite; }
+  @keyframes drift1 { 50% { transform: translate(12vmax, 8vmax) scale(1.15); } }
+  @keyframes drift2 { 50% { transform: translate(-10vmax, -6vmax) scale(1.1); } }
+
+  .chapter { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: center; gap: 4vw; padding: 9vh 6vw 12vh; }
+  .copy { position: relative; z-index: 3; max-width: 560px; }
+  .copy .kicker { color: var(--gold); display: flex; align-items: center; gap: 14px; }
+  .copy .kicker::before { content: ""; width: 46px; height: 1px; background: var(--gold); transform-origin: left; transform: scaleX(var(--rule, 0)); transition: transform 1.2s cubic-bezier(.2,.8,.2,1); }
+  .copy h2 { font-family: Cormorant, serif; font-weight: 300; font-size: clamp(44px, 5.6vw, 92px); line-height: .98; margin-top: 22px; }
+  .copy h2 em { font-style: italic; color: var(--petal); font-weight: 400; }
+  .copy p { font-family: Cormorant, serif; font-size: clamp(20px, 1.7vw, 27px); line-height: 1.5; color: #E5D6CE; margin-top: 26px; max-width: 30ch; }
+  .w { display: inline-block; opacity: 0; transform: translateY(0.6em) rotate(4deg); filter: blur(8px); transition: opacity 1s ease, transform 1.2s cubic-bezier(.2,.8,.2,1), filter 1s ease; }
+  .w.in { opacity: 1; transform: none; filter: blur(0); }
+  .stage-film { position: relative; height: 76vh; justify-self: center; aspect-ratio: 9 / 15; perspective: 1400px; z-index: 2; }
+  .film { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+  .film video { width: 100%; height: 100%; object-fit: cover; display: block;
+    -webkit-mask: url(#archMask) center / 100% 100% no-repeat; mask: var(--mask) center / 100% 100% no-repeat; -webkit-mask: var(--mask) center / 100% 100% no-repeat;
+    transform: scale(var(--bloom, .08)) rotate(calc((1 - var(--bloom, .08)) * -38deg)); opacity: var(--fo, 0); filter: saturate(1.08) contrast(1.04); }
+  .film .halo { position: absolute; inset: -12%; background: radial-gradient(closest-side, rgb(180 35 58 / .45), transparent 75%); filter: blur(40px); z-index: -1; opacity: var(--fo, 0); }
+  .film .gold-rim { position: absolute; inset: 0; pointer-events: none; opacity: calc(var(--fo, 0) * .9); transform: scale(var(--bloom, .08)); }
+  .controls { position: absolute; left: 6vw; bottom: 6vh; display: flex; align-items: center; gap: 26px; z-index: 6; opacity: 0; transition: opacity .8s; }
+  .count { opacity: 0; transition: opacity .8s; }
+  .buds { display: flex; gap: 16px; }
+  .bud { width: 30px; height: 30px; cursor: pointer; background: none; border: 0; padding: 0; }
+  .bud svg { width: 100%; height: 100%; overflow: visible; }
+  .bud .p { transform-origin: 15px 22px; transition: transform .9s cubic-bezier(.3,1.4,.5,1), fill .6s; fill: #5C0613; }
+  .bud.on .p1 { transform: rotate(-38deg); } .bud.on .p2 { transform: rotate(38deg); } .bud.on .p { fill: #C8324A; }
+  .next { display: inline-flex; align-items: center; gap: 12px; height: 54px; padding: 0 26px; border-radius: 99px; border: 1px solid #F2B8BF66; color: #F4E9E2; background: #ffffff08; font: inherit; letter-spacing: .04em; cursor: pointer; transition: background .4s, border-color .4s; backdrop-filter: blur(6px); }
+  .next:hover { background: #B4233A; border-color: #B4233A; }
+  .next span { font-size: 22px; transition: transform .4s; } .next:hover span { transform: translateX(6px); }
+  .close { position: absolute; top: 22px; left: 26px; z-index: 8; background: none; border: 0; color: #E5D6CE; font: inherit; font-size: 14px; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; display: flex; gap: 10px; align-items: center; }
+  .close::before { content: "←"; font-size: 18px; }
+  .count { position: absolute; right: 6vw; bottom: 6vh; font-family: Cormorant, serif; font-style: italic; font-size: 26px; color: #D9C3B8; z-index: 6; }
+  .count b { font-weight: 400; font-size: 54px; color: var(--petal); font-style: normal; }
+  .finale { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; z-index: 4; pointer-events: none; opacity: 0; transition: opacity 1s; }
+  .finale.on { opacity: 1; pointer-events: auto; }
+  .finale h2 { font-family: Cormorant, serif; font-weight: 300; font-size: clamp(48px, 7vw, 110px); line-height: 1; }
+  .finale h2 em { color: var(--petal); }
+  .finale p { margin: 22px auto 0; max-width: 40ch; color: #E5D6CE; font-family: Cormorant, serif; font-size: 24px; }
+  .cta { margin-top: 36px; display: inline-flex; align-items: center; gap: 14px; height: 62px; padding: 0 34px; border-radius: 99px; border: 0; background: linear-gradient(135deg, #C8324A, #8E1B2E); color: #fff; font: inherit; font-size: 17px; cursor: pointer; box-shadow: 0 20px 50px -15px #B4233Aaa; transition: transform .25s; }
+  .title-word { position: absolute; left: 0; right: 0; top: 42%; text-align: center; font-family: Cormorant, serif; font-style: italic; font-weight: 300; font-size: clamp(80px, 14vw, 220px); color: var(--petal); opacity: 0; transition: opacity 1.2s, letter-spacing 2s; letter-spacing: .2em; z-index: 4; pointer-events: none; text-shadow: 0 0 40px #B4233A88; }
+  .title-word.on { opacity: 1; letter-spacing: .02em; }
+  .title-word.out { opacity: 0; transition: opacity .8s; }
+  @media (max-width: 860px) {
+    .chapter { grid-template-columns: 1fr; padding: 14vh 7vw 18vh; align-content: start; gap: 3vh; }
+    .stage-film { height: 46vh; order: -1; }
+    .copy h2 { font-size: 40px; } .copy p { font-size: 19px; margin-top: 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="note">Preview only · not added to the website yet</div>
+
+<!-- soft arch with a feathered, petal-like top: the film's frame (no hard border) -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <filter id="soft"><feGaussianBlur stdDeviation="6" /></filter>
+  </defs>
+</svg>
+
+<canvas class="layer" id="ambient" style="z-index:1"></canvas>
+
+<section id="rose">
+  <p class="label" style="color:var(--muted)">Event planning and styling · Benin City</p>
+  <div class="rose-box" id="roseBox">
+    <div class="glow"></div>
+    <img src="../blender/renders/open_v9_cycles.png" alt="Blooming rose" />
+    <svg class="zones" viewBox="0 0 400 400" id="zones"></svg>
+  </div>
+  <h1>Turning moments <em>into memories.</em></h1>
+  <p class="label" style="margin-top:16px;color:var(--muted);z-index:3">Tap a petal · open an album</p>
+  <div class="btns" id="btns"></div>
+</section>
+
+<section id="album" aria-live="polite">
+  <div class="light-leak leak1"></div><div class="light-leak leak2"></div>
+  <button class="close" id="close">The rose</button>
+  <div class="title-word" id="titleWord"></div>
+  <div class="chapter" id="chapter">
+    <div class="copy" id="copy"></div>
+    <div class="stage-film" id="stageFilm">
+      <div class="film" id="film">
+        <div class="halo"></div>
+        <video id="video" muted playsinline loop preload="auto"></video>
+        
+      </div>
+    </div>
+  </div>
+  <div class="finale" id="finale">
+    <div>
+      <p class="label" style="color:var(--gold)">Whenever you are ready</p>
+      <h2>Let us honour <em>them</em> beautifully.</h2>
+      <p>Tell us about the person you are celebrating. A real member of our team will reply, gently and personally.</p>
+      <button class="cta" id="cta">Plan a tribute with us <span>→</span></button>
+    </div>
+  </div>
+  <div class="controls" id="controls">
+    <div class="buds" id="buds"></div>
+    <button class="next" id="next">Next chapter <span>→</span></button>
+  </div>
+  <div class="count" id="count"></div>
+  <div class="vignette"></div>
+</section>
+
+<canvas class="layer" id="storm" style="z-index:20"></canvas>
+<canvas class="layer" id="trail" style="z-index:30"></canvas>
+
+<script>
+/* ============================================================== data */
+const ALBUMS = {
+  Tributes: {
+    line: 'Celebrating a life with grace and warmth',
+    chapters: [
+      { kicker: 'Chapter one', title: 'A life, <em>beautifully</em> remembered', text: 'When you say goodbye to someone you love, every detail should feel like them. Blooming Events quietly takes care of the planning, so your family can be present for one another.', video: '../../public/media/tributes/walk-arrival.mp4' },
+      { kicker: 'Chapter two', title: 'Their story, <em>told with care</em>', text: 'Portraits, tribute walls and keepsake displays let every guest pause and remember. We design each one around the photographs and words your family chooses.', video: '../../public/media/tributes/walk-tributes.mp4' },
+      { kicker: 'Chapter three', title: 'A gathering that feels <em>like home</em>', text: 'From the ceiling to the last place setting, we create a calm, beautiful space for family and friends to celebrate a life well lived.', video: '../../public/media/tributes/reception.mp4' },
+    ],
+  },
+};
+const NAMES = ['Weddings', 'Birthdays', 'Engagements', 'Tributes'];
+const ease = { outExpo: (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t)), inOutCubic: (t) => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2), outBack: (t) => 1 + 2.4 * Math.pow(t - 1, 3) + 1.4 * Math.pow(t - 1, 2) };
+const tween = (ms, fn, ez = ease.outExpo) => new Promise((res) => { const t0 = performance.now(); const step = (t) => { const k = Math.min(1, (t - t0) / ms); fn(ez(k), k); k < 1 ? requestAnimationFrame(step) : res(); }; requestAnimationFrame(step); });
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const DPR = Math.min(2, devicePixelRatio || 1);
+
+/* ============================================================== petal drawing (shared) */
+const PALETTES = [['#3E0309', '#8A0C20', '#C8324A'], ['#5C0613', '#A3142B', '#D9475E'], ['#4A0510', '#9C1428', '#E0607A'], ['#6E0A1A', '#B4233A', '#F2B8BF']];
+function drawPetal(ctx, p, alpha) {
+  const flipX = Math.cos(p.flip);
+  ctx.save();
+  ctx.translate(p.x * DPR, p.y * DPR); ctx.rotate(p.rot);
+  ctx.scale(DPR * (0.25 + 0.75 * Math.abs(flipX)), DPR * (0.8 + 0.2 * Math.abs(Math.sin(p.flip * 0.7))));
+  ctx.globalAlpha = alpha;
+  const s = p.s, pal = PALETTES[p.pal];
+  const g = ctx.createRadialGradient(0, s * 0.8, s * 0.1, 0, 0, s * 1.3);
+  g.addColorStop(0, pal[0]); g.addColorStop(0.5, pal[1]); g.addColorStop(1, flipX > 0 ? pal[2] : pal[1]);
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.moveTo(0, s);
+  ctx.bezierCurveTo(s * 0.95, s * 0.45, s * 0.8, -s * 0.85, 0, -s * 0.92);
+  ctx.bezierCurveTo(-s * 0.8, -s * 0.85, -s * 0.95, s * 0.45, 0, s);
+  ctx.fill();
+  if (s > 7) { ctx.globalAlpha = alpha * 0.28; ctx.strokeStyle = '#2A0207'; ctx.lineWidth = 0.5;
+    ctx.beginPath(); ctx.moveTo(0, s * 0.85); ctx.quadraticCurveTo(s * 0.1, 0, 0, -s * 0.7); ctx.stroke(); }
+  ctx.restore();
+}
+function fitCanvas(cv) { cv.width = innerWidth * DPR; cv.height = innerHeight * DPR; }
+
+/* ============================================================== ambient: falling petals + gold dust (depth layers) */
+const amb = document.getElementById('ambient'), actx = amb.getContext('2d');
+const ambient = []; let ambientMode = 'rose';
+function ambSpawn(top) {
+  const z = Math.random();                                     // depth: 0 far, 1 near
+  if (ambientMode === 'album' && Math.random() < 0.45) {
+    ambient.push({ dust: true, x: Math.random() * innerWidth, y: top ? -10 : Math.random() * innerHeight, vy: -0.08 - Math.random() * 0.2, vx: (Math.random() - .5) * .15, r: 0.6 + Math.random() * 1.8, tw: Math.random() * 6.28, z });
+    return;
+  }
+  const box = document.getElementById('roseBox').getBoundingClientRect();
+  const fromRose = ambientMode === 'rose';
+  ambient.push({
+    x: fromRose ? box.left + box.width * (0.3 + Math.random() * 0.4) : Math.random() * innerWidth,
+    y: fromRose ? box.top + box.height * (0.62 + Math.random() * 0.1) : (top ? -30 : Math.random() * innerHeight),
+    vx: (Math.random() - .5) * .4, vy: 0.4 + z * 0.9, rot: Math.random() * 6.28, vr: (Math.random() - .5) * .04,
+    flip: Math.random() * 6.28, vf: .02 + Math.random() * .04, s: 5 + z * 13, sway: Math.random() * 6.28, pal: Math.floor(Math.random() * 4), z, life: 0,
+  });
+}
+let ambAcc = 0, ambLast = 0;
+function ambientTick(t) {
+  const dt = Math.min(50, t - (ambLast || t)); ambLast = t; ambAcc += dt;
+  const rate = ambientMode === 'rose' ? 170 : 60, cap = ambientMode === 'rose' ? 70 : 170;
+  if (ambAcc > rate && ambient.length < cap) { ambAcc = 0; ambSpawn(true); }
+  actx.clearRect(0, 0, amb.width, amb.height);
+  ambient.sort((a, b) => a.z - b.z);
+  for (let i = ambient.length - 1; i >= 0; i--) {
+    const p = ambient[i];
+    if (p.dust) {
+      p.x += p.vx; p.y += p.vy; p.tw += .05;
+      const a = (0.35 + 0.65 * Math.abs(Math.sin(p.tw))) * (0.4 + p.z * 0.6);
+      actx.fillStyle = `rgba(232, 205, 150, ${a})`; actx.shadowColor = '#E8CD96'; actx.shadowBlur = 8 * DPR;
+      actx.beginPath(); actx.arc(p.x * DPR, p.y * DPR, p.r * DPR, 0, 6.28); actx.fill(); actx.shadowBlur = 0;
+      if (p.y < -20) ambient.splice(i, 1);
+      continue;
+    }
+    p.life++; p.sway += .025;
+    p.x += p.vx + Math.sin(p.sway) * (0.3 + p.z * 0.6); p.y += p.vy; p.rot += p.vr; p.flip += p.vf;
+    let alpha = Math.min(1, p.life / 30) * (0.35 + p.z * 0.65);
+    if (ambientMode === 'rose') { const box = document.getElementById('roseBox').getBoundingClientRect(); alpha *= Math.max(0, 1 - (p.y - (box.top + box.height * 0.65)) / (box.height * 0.75)); }
+    if (p.z < 0.3) actx.filter = 'blur(2px)'; else if (p.z > 0.9) actx.filter = 'blur(1.2px)';
+    drawPetal(actx, p, alpha); actx.filter = 'none';
+    if (p.y > innerHeight + 40 || alpha <= 0 && p.life > 40) ambient.splice(i, 1);
+  }
+  requestAnimationFrame(ambientTick);
+}
+
+/* ============================================================== cursor petal trail */
+const trail = document.getElementById('trail'), tctx = trail.getContext('2d'); const trailP = [];
+addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse') return;
+  for (let k = 0; k < 2; k++) trailP.push({ x: e.clientX, y: e.clientY, vx: (Math.random() - .5) * 1.2, vy: Math.random() * .8, rot: Math.random() * 6.28, vr: (Math.random() - .5) * .1, flip: Math.random() * 6, vf: .08, s: 3 + Math.random() * 4, pal: Math.floor(Math.random() * 4), life: 0 });
+  if (trailP.length > 90) trailP.splice(0, trailP.length - 90);
+});
+function trailTick() {
+  tctx.clearRect(0, 0, trail.width, trail.height);
+  for (let i = trailP.length - 1; i >= 0; i--) {
+    const p = trailP[i]; p.life++; p.x += p.vx; p.y += p.vy; p.vy += .03; p.rot += p.vr; p.flip += p.vf;
+    drawPetal(tctx, p, Math.max(0, 1 - p.life / 50)); if (p.life > 50) trailP.splice(i, 1);
+  }
+  requestAnimationFrame(trailTick);
+}
+
+/* ============================================================== petal storm (the transition) */
+const storm = document.getElementById('storm'), sctx = storm.getContext('2d');
+let stormP = [];
+function stormDraw() { sctx.clearRect(0, 0, storm.width, storm.height); for (const p of stormP) drawPetal(sctx, p, p.a ?? 1); }
+function textTargets(word, count) {
+  const c = document.createElement('canvas'), w = Math.min(innerWidth * .9, 1400), h = w * .3; c.width = w; c.height = h;
+  const x = c.getContext('2d'); x.fillStyle = '#000'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = `italic 300 ${h * .78}px Cormorant, Georgia, serif`; x.fillText(word, w / 2, h / 2);
+  const data = x.getImageData(0, 0, w, h).data, pts = [];
+  for (let y = 0; y < h; y += 4) for (let xx = 0; xx < w; xx += 4) if (data[(y * w + xx) * 4 + 3] > 128) pts.push([xx, y]);
+  const ox = (innerWidth - w) / 2, oy = innerHeight * .42 - h / 2, out = [];
+  for (let i = 0; i < count; i++) { const p = pts[Math.floor(Math.random() * pts.length)]; out.push([ox + p[0], oy + p[1]]); }
+  return out;
+}
+
+async function openAlbum(name, ox, oy) {
+  const album = ALBUMS[name] || { line: 'This album is being filled', chapters: [] };
+  fitCanvas(storm);
+  // 1. burst: petals explode from the tap in a spiral and flood the screen
+  const N = Math.min(900, Math.floor(innerWidth * innerHeight / 1600));
+  stormP = Array.from({ length: N }, (_, i) => {
+    const ang = Math.random() * 6.28, sp = 2 + Math.random() * 9;
+    return { x: ox, y: oy, sx: ox, sy: oy, ang, sp, rot: Math.random() * 6.28, flip: Math.random() * 6.28, s: 8 + Math.random() * 20, pal: Math.floor(Math.random() * 4), a: 1, delay: Math.random() * .25 };
+  });
+  const maxR = Math.hypot(innerWidth, innerHeight);
+  await tween(1300, (k) => {
+    for (const p of stormP) {
+      const kk = Math.max(0, Math.min(1, (k - p.delay) / (1 - p.delay)));
+      const r = ease.outExpo(kk) * maxR * (0.25 + p.sp / 11) * 0.75, a = p.ang + kk * 2.2;   // spiral outwards
+      p.x = ox + Math.cos(a) * r; p.y = oy + Math.sin(a) * r; p.rot += .04; p.flip += .08; p.s2 = p.s;
+    }
+    stormDraw();
+  }, (t) => t);
+  document.getElementById('rose').classList.add('gone');
+  document.getElementById('album').classList.add('on');
+  ambientMode = 'album'; ambient.length = 0;
+  // 2. vortex: the storm swirls back toward the centre...
+  const cx = innerWidth / 2, cy = innerHeight * .45;
+  const targets = textTargets(name, stormP.length);
+  stormP.forEach((p, i) => { p.fx = p.x; p.fy = p.y; p.tx = targets[i][0]; p.ty = targets[i][1]; p.s0 = p.s; });
+  await tween(1500, (k) => {
+    for (const p of stormP) {
+      // curved path: orbit the centre while closing in on its letter
+      const mx = p.fx + (p.tx - p.fx) * k, my = p.fy + (p.ty - p.fy) * k;
+      const orbit = Math.sin(k * Math.PI) * 140, ang = k * 5 + p.ang;
+      p.x = mx + Math.cos(ang) * orbit; p.y = my + Math.sin(ang) * orbit * .6;
+      p.s = p.s0 * (1 - k) + 4.5 * k; p.rot += .06 * (1 - k); p.flip += .1 * (1 - k);
+    }
+    stormDraw();
+  }, ease.inOutCubic);
+  // 3. ...and hold as the album's name, shimmering
+  const tw = document.getElementById('titleWord'); tw.textContent = name;
+  await tween(900, (k) => { for (const p of stormP) { p.flip += .05; p.x += Math.sin(p.flip) * .15; } stormDraw(); });
+  tw.classList.add('on');
+  // 4. the letters let go: petals fall like rain, the real word stays a moment
+  stormP.forEach((p) => { p.vx = (Math.random() - .5) * 3; p.vy = -2 - Math.random() * 4; p.vr = (Math.random() - .5) * .2; });
+  await tween(1600, (k) => {
+    for (const p of stormP) { p.vy += .22; p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.flip += .12; p.s = Math.min(p.s + .15, p.s0 * .7); p.a = 1 - k; }
+    stormDraw();
+  }, (t) => t);
+  stormP = []; stormDraw();
+  tw.classList.add('out');
+  await wait(300);
+  startChapters(name, album);
+}
+
+/* ============================================================== chapters */
+let chapterIdx = 0, current = null, busy = false;
+const copy = document.getElementById('copy'), film = document.getElementById('film'), video = document.getElementById('video');
+const buds = document.getElementById('buds'), count = document.getElementById('count');
+const MASK = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 90 150\' preserveAspectRatio=\'none\'><filter id=\'b\'><feGaussianBlur stdDeviation=\'2.4\'/></filter><path filter=\'url(#b)\' d=\'M6 146 L6 52 C6 22 24 5 45 5 C66 5 84 22 84 52 L84 146 Z\' fill=\'black\'/></svg>')}")`;
+film.style.setProperty('--mask', MASK);
+const splitWords = (html) => html.replace(/(<em>)?([^<\s]+)(<\/em>)?/g, (m, a, w, b) => `<span class="w">${a || ''}${w}${b || ''}</span>`);
+
+function startChapters(name, album) {
+  current = { name, album };
+  document.getElementById('controls').style.opacity = 1; count.style.opacity = 1;
+  buds.innerHTML = '';
+  album.chapters.forEach((_, i) => {
+    const b = document.createElement('button'); b.className = 'bud'; b.setAttribute('aria-label', `Chapter ${i + 1}`);
+    b.innerHTML = '<svg viewBox="0 0 30 30"><path class="p p1" d="M15 22 C8 16 8 7 15 4 C15 10 15 16 15 22Z"/><path class="p p2" d="M15 22 C22 16 22 7 15 4 C15 10 15 16 15 22Z"/><path d="M15 22 C13 25 15 29 15 29" stroke="#5E7A3A" fill="none"/><path class="p" d="M15 23 C11 18 12 9 15 6 C18 9 19 18 15 23Z" style="fill:#8E1B2E"/></svg>';
+    b.addEventListener('click', () => go(i));
+    buds.appendChild(b);
+  });
+  if (!album.chapters.length) { showFinale(true); return; }
+  go(0, true);
+}
+async function go(i, first) {
+  if (busy || !current) return; busy = true;
+  const ch = current.album.chapters;
+  if (i >= ch.length) { await petalWave(); showFinale(); busy = false; return; }
+  document.getElementById('finale').classList.remove('on');
+  document.getElementById('chapter').style.opacity = 1;
+  document.getElementById('controls').style.opacity = 1;
+  if (!first) await petalWave(() => render(i));
+  else render(i);
+  // bloom the film open out of a single petal
+  await tween(1600, (k) => { film.style.setProperty('--bloom', (0.08 + 0.92 * ease.outBack(k)).toFixed(4)); film.style.setProperty('--fo', Math.min(1, k * 2).toFixed(3)); }, (t) => t);
+  busy = false;
+}
+function render(i) {
+  chapterIdx = i;
+  const c = current.album.chapters[i];
+  copy.innerHTML = `<p class="label kicker">${c.kicker} · ${current.name}</p><h2>${splitWords(c.title)}</h2><p>${splitWords(c.text)}</p>`;
+  copy.style.setProperty('--rule', 0);
+  requestAnimationFrame(() => { copy.style.setProperty('--rule', 1); copy.querySelectorAll('.w').forEach((w, k) => setTimeout(() => w.classList.add('in'), 120 + k * 38)); });
+  film.style.setProperty('--bloom', .08); film.style.setProperty('--fo', 0);
+  video.src = c.video; video.play().catch(() => {});
+  [...buds.children].forEach((b, k) => b.classList.toggle('on', k <= i));
+  count.innerHTML = `<b>${String(i + 1).padStart(2, '0')}</b> / ${String(current.album.chapters.length).padStart(2, '0')}`;
+  document.getElementById('next').innerHTML = i === current.album.chapters.length - 1 ? 'Begin your story <span>→</span>' : 'Next chapter <span>→</span>';
+}
+// a diagonal wave of petals sweeps the screen; the content changes behind it
+async function petalWave(swap) {
+  fitCanvas(storm);
+  const N = 520; const diag = innerWidth + innerHeight;
+  stormP = Array.from({ length: N }, () => { const t = Math.random(); return { off: t * 0.35, lane: Math.random() * diag, rot: Math.random() * 6.28, flip: Math.random() * 6.28, s: 10 + Math.random() * 22, pal: Math.floor(Math.random() * 4), wob: Math.random() * 6.28 }; });
+  let swapped = false;
+  await tween(1500, (k) => {
+    for (const p of stormP) {
+      const kk = Math.max(0, Math.min(1, (k - p.off) / .65));
+      const d = -300 + kk * (diag + 600);                      // travel along the diagonal
+      p.x = d - p.lane * .5 + Math.sin(p.wob + kk * 6) * 40; p.y = p.lane * .7 - d * .3 + Math.cos(p.wob + kk * 5) * 30;
+      p.rot += .08; p.flip += .12; p.a = kk > 0 && kk < 1 ? 1 : 0;
+    }
+    if (!swapped && k > .45) { swapped = true; swap && swap(); }
+    stormDraw();
+  }, (t) => t);
+  stormP = []; stormDraw();
+}
+function showFinale(empty) {
+  document.getElementById('chapter').style.opacity = 0;
+  document.getElementById('controls').style.opacity = empty ? 0 : 1;
+  const f = document.getElementById('finale'); f.classList.add('on');
+  if (empty) f.querySelector('h2').innerHTML = `Our ${current.name.toLowerCase()} album <em>is being filled</em>`;
+  video.pause();
+}
+document.getElementById('next').addEventListener('click', () => go(chapterIdx + 1));
+addEventListener('keydown', (e) => { if (!current) return; if (e.key === 'ArrowRight') go(chapterIdx + 1); if (e.key === 'ArrowLeft' && chapterIdx > 0) go(chapterIdx - 1); });
+let wheelLock = 0;
+addEventListener('wheel', (e) => { if (!current || Date.now() < wheelLock) return; wheelLock = Date.now() + 1800; e.deltaY > 0 ? go(chapterIdx + 1) : chapterIdx > 0 && go(chapterIdx - 1); }, { passive: true });
+let touchY = null;
+addEventListener('touchstart', (e) => (touchY = e.touches[0].clientY), { passive: true });
+addEventListener('touchend', (e) => { if (!current || touchY == null) return; const d = touchY - e.changedTouches[0].clientY; if (Math.abs(d) > 50) d > 0 ? go(chapterIdx + 1) : chapterIdx > 0 && go(chapterIdx - 1); touchY = null; });
+// the film tilts toward the cursor
+addEventListener('pointermove', (e) => { if (!current) return; const rx = (e.clientY / innerHeight - .5) * -10, ry = (e.clientX / innerWidth - .5) * 14; film.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`; });
+document.getElementById('close').addEventListener('click', () => location.reload());
+document.getElementById('cta').addEventListener('click', () => alert('In the real site this opens the quote form.'));
+// magnetic buttons
+document.querySelectorAll('.next, .cta').forEach((b) => {
+  b.addEventListener('pointermove', (e) => { const r = b.getBoundingClientRect(); b.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * .25}px, ${(e.clientY - r.top - r.height / 2) * .35}px)`; });
+  b.addEventListener('pointerleave', () => (b.style.transform = ''));
+});
+
+/* ============================================================== rose menu */
+(() => {
+  const zones = document.getElementById('zones'), box = document.getElementById('roseBox'), btns = document.getElementById('btns');
+  const parts = [];
+  const light = (i) => parts.forEach((p, k) => [p.path, p.tag, p.btn].forEach((el) => el.classList.toggle('lit', k === i)));
+  const choose = (i, e) => { const r = e.target.getBoundingClientRect(); openAlbum(NAMES[i], e.clientX || r.left + r.width / 2, e.clientY || r.top + r.height / 2); };
+  NAMES.forEach((n, i) => {
+    const c = i * 90 + 45, a0 = (c - 45) * Math.PI / 180, a1 = (c + 45) * Math.PI / 180;
+    const pt = (a) => `${200 + 200 * Math.sin(a)} ${200 - 200 * Math.cos(a)}`;
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path'); path.setAttribute('d', `M200 200 L${pt(a0)} A200 200 0 0 1 ${pt(a1)} Z`); zones.appendChild(path);
+    const tag = document.createElement('button'); tag.className = 'tag'; tag.innerHTML = `<span><small>Album</small>${n}</span><i>›</i>`;
+    tag.style.left = `${50 + 78 * Math.sin(c * Math.PI / 180)}%`; tag.style.top = `${50 - 46 * Math.cos(c * Math.PI / 180)}%`; box.appendChild(tag);
+    const btn = document.createElement('button'); btn.textContent = n; btns.appendChild(btn);
+    parts.push({ path, tag, btn });
+    [path, tag, btn].forEach((el) => { el.addEventListener('mouseenter', () => light(i)); el.addEventListener('mouseleave', () => light(null)); el.addEventListener('click', (e) => choose(i, e)); });
+  });
+  [0, 1, 2, 3].forEach((i, k) => setTimeout(() => light(i), 1000 + k * 650)); setTimeout(() => light(null), 1000 + 4 * 650);
+})();
+
+/* ============================================================== start */
+const resize = () => { fitCanvas(amb); fitCanvas(trail); fitCanvas(storm); };
+addEventListener('resize', resize); resize();
+for (let i = 0; i < 26; i++) setTimeout(() => ambSpawn(false), i * 40);
+requestAnimationFrame(ambientTick); requestAnimationFrame(trailTick);
+</script>
+</body>
+</html>
