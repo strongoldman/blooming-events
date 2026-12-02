@@ -38,7 +38,7 @@ const moments = [
   <nav class="mx-auto mt-10 flex max-w-[1200px] flex-wrap items-baseline justify-center gap-x-6 gap-y-2 px-5 text-center md:px-8" aria-label="Open an album">
     <span class="font-serif text-[1.5rem] italic text-muted">Open an album:</span>
     {collections.map((c) => (
-      <a href={`/our-work#${c.slug}`} class="font-serif text-[1.5rem] text-charcoal underline decoration-champagne decoration-1 underline-offset-8 hover:text-garnet hover:decoration-garnet">{c.name}</a>
+      <a href={`/our-work/${c.slug}`} class="font-serif text-[1.5rem] text-charcoal underline decoration-champagne decoration-1 underline-offset-8 hover:text-garnet hover:decoration-garnet">{c.name}</a>
     ))}
   </nav>
 </section>

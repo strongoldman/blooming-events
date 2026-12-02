@@ -4,7 +4,7 @@ Run inside Blender:  exec(open(r"<repo>/design/blender/build_flower.py").read())
 Re-running rebuilds everything from scratch (only objects in the "Flower" collection are removed).
 
 Structure
-- 8 outer petals; each collection owns a 90° wedge of two petals (Weddings, Birthdays, Engagements, Tributes)
+- 8 outer petals; the site splits the bloom into three 120° tap zones (Weddings, Birthdays, Tributes)
 - middle ring (6), inner ring (5), core (4 tightly curled petals)
 - champagne-gold centre with stamens
 Each petal has shape keys: Basis = open, "Bud" = closed and cupped. Tilt + Bud value are animated.
@@ -12,7 +12,7 @@ Each petal has shape keys: Basis = open, "Bud" = closed and cupped. Tilt + Bud v
 import bpy, bmesh, math, random
 from mathutils import Vector
 
-COLLECTIONS = ["Weddings", "Birthdays", "Engagements", "Tributes"]  # outer petal k -> zone k//2
+COLLECTIONS = ["Weddings", "Birthdays", "Tributes", "Weddings"]  # petal names only; tap zones are angles on the site
 FPS = 24
 BLOOM_END = 60          # bud -> open in 2.5 s
 LOOP = 96               # breathing loop length (4 s at 24 fps)

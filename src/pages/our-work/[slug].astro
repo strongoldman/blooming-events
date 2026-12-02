@@ -1,0 +1,17 @@
+---
+import Bare from '../../layouts/Bare.astro';
+import AlbumTheatre from '../../components/AlbumTheatre.astro';
+import { collections } from '../../data/home';
+
+export function getStaticPaths() {
+  return collections.map((album) => ({ params: { slug: album.slug }, props: { album } }));
+}
+const { album } = Astro.props;
+---
+<Bare
+  title={`${album.name} · Blooming Events, Benin City`}
+  description={`${album.name} planned and styled by Blooming Events in Benin City: ${album.line.toLowerCase()}.`}
+  themeColor={album.theme === 'celebration' ? '#1A1619' : '#1C050B'}
+>
+  <AlbumTheatre album={album} />
+</Bare>

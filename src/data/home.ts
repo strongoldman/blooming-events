@@ -1,37 +1,48 @@
-// Homepage content. Event stories are samples until the client sends real ones.
-export type AlbumPage = { title: string; text: string; video: string; poster: string };
-export type Collection = { slug: string; name: string; line: string; pages: AlbumPage[] };
+// Homepage content. Albums use the client's real footage only; empty albums say so honestly.
+export type Chapter = { kicker: string; title: string; text: string; video: string; poster: string };
+export type Collection = {
+  slug: string;
+  name: string;
+  line: string;
+  theme: 'petals' | 'celebration';
+  chapters: Chapter[];
+  finale: { kicker: string; title: string; text: string; cta: string };
+};
 
-// Each spread: the left page tells the story, the right page plays the film. Three spreads at most.
-// Albums without real footage yet stay empty and say so honestly.
+// Three albums on the rose. Each chapter is a 6-8 s highlight (see scripts/media/highlights.py).
+// Titles may contain <em> for the accent words.
 export const collections: Collection[] = [
-  { slug: 'weddings', name: 'Weddings', line: 'Vows, colour and every detail in place', pages: [] },
-  { slug: 'birthdays', name: 'Birthdays', line: 'Milestones styled to feel like you', pages: [] },
-  { slug: 'engagements', name: 'Engagements', line: 'Intimate moments, beautifully set', pages: [] },
+  {
+    slug: 'weddings',
+    name: 'Weddings',
+    line: 'Vows, colour and every detail in place',
+    theme: 'petals',
+    chapters: [],
+    finale: { kicker: 'Our wedding album', title: 'Your love story, <em>beautifully</em> told.', text: 'We are adding our latest weddings soon. In the meantime, tell us about your day and a real member of our team will reply personally.', cta: 'Plan your wedding with us' },
+  },
+  {
+    slug: 'birthdays',
+    name: 'Birthdays',
+    line: 'Milestones styled to feel like you',
+    theme: 'celebration',
+    chapters: [
+      { kicker: 'Chapter one', title: 'Made <em>for her</em>', text: 'Her portraits, a love letter from her husband and a cake with her name on it. Every birthday we plan begins with the person being celebrated.', video: '/media/birthdays/made-for-her.mp4', poster: '/media/birthdays/made-for-her.jpg' },
+      { kicker: 'Chapter two', title: 'A table set <em>for celebration</em>', text: 'Long white tables, gold chairs, lilies and sunflowers under soft draped light, so every guest feels part of the moment.', video: '/media/birthdays/the-table.mp4', poster: '/media/birthdays/the-table.jpg' },
+      { kicker: 'Chapter three', title: 'In <em>every</em> detail', text: 'Silver chargers, named place cards and a black, white and silver palette carried through the room. Tell us your colours and we will bring them to life.', video: '/media/birthdays/the-details.mp4', poster: '/media/birthdays/the-details.jpg' },
+    ],
+    finale: { kicker: 'Your day is next', title: 'Let us plan <em>your</em> celebration.', text: 'Share your date, your colours and the feeling you want. A real member of our team will reply personally.', cta: 'Plan a birthday with us' },
+  },
   {
     slug: 'tributes',
     name: 'Tributes',
     line: 'Celebrating a life with grace and warmth',
-    pages: [
-      {
-        title: 'A life, beautifully remembered',
-        text: 'When you say goodbye to someone you love, every detail should feel like them. Blooming Events quietly takes care of the planning, so your family can be present for one another.',
-        video: '/media/tributes/arrival.mp4',
-        poster: '/media/tributes/arrival.jpg',
-      },
-      {
-        title: 'Their story, told with care',
-        text: 'Portraits, tribute walls and keepsake displays let every guest pause and remember. We design each one around the photographs and words your family chooses.',
-        video: '/media/tributes/tributes.mp4',
-        poster: '/media/tributes/tributes.jpg',
-      },
-      {
-        title: 'A gathering that feels like home',
-        text: 'From the ceiling to the last place setting, we create a calm, beautiful space for family and friends to celebrate a life well lived. Whenever you are ready, we are ready to help.',
-        video: '/media/tributes/reception.mp4',
-        poster: '/media/tributes/reception.jpg',
-      },
+    theme: 'petals',
+    chapters: [
+      { kicker: 'Chapter one', title: 'A life, <em>beautifully</em> remembered', text: 'When you say goodbye to someone you love, every detail should feel like them. Blooming Events quietly takes care of the planning, so your family can be present for one another.', video: '/media/tributes/arrival.mp4', poster: '/media/tributes/arrival.jpg' },
+      { kicker: 'Chapter two', title: 'Their story, <em>told with care</em>', text: 'Portraits, tribute walls and keepsake displays let every guest pause and remember. We design each one around the photographs and words your family chooses.', video: '/media/tributes/tributes.mp4', poster: '/media/tributes/tributes.jpg' },
+      { kicker: 'Chapter three', title: 'A gathering that feels <em>like home</em>', text: 'From the ceiling to the last place setting, we create a calm, beautiful space for family and friends to celebrate a life well lived.', video: '/media/tributes/reception.mp4', poster: '/media/tributes/reception.jpg' },
     ],
+    finale: { kicker: 'Whenever you are ready', title: 'Let us honour <em>them</em> beautifully.', text: 'Tell us about the person you are celebrating. A real member of our team will reply, gently and personally.', cta: 'Plan a tribute with us' },
   },
 ];
 

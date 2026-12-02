@@ -1,0 +1,27 @@
+---
+// Full-screen pages (the album theatre): same head as Base, no header or footer.
+import '../styles/global.css';
+interface Props { title: string; description: string; themeColor?: string }
+const { title, description, themeColor = '#1C050B' } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+<!doctype html>
+<html lang="en-NG">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="theme-color" content={themeColor} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body class="bare">
+    <slot />
+  </body>
+</html>
+<style is:global>
+  body.bare { overflow: clip; height: 100vh; height: 100dvh; background: #0C0205; }
+</style>

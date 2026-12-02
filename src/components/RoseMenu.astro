@@ -1,0 +1,156 @@
+---
+// The rose is the menu: three tap zones (one per album), big labels beside it, buttons below.
+// It sways and breathes, petals fall beneath it, and tapping floods the screen with petals
+// before the album page continues the transition.
+import { Image } from 'astro:assets';
+import rose from '../assets/rose.png';
+import { collections } from '../data/home';
+
+const span = 360 / collections.length;
+const zones = collections.map((c, i) => {
+  const centre = (330 + i * span) % 360;            // Weddings upper left, Birthdays right, Tributes lower left
+  const r = 200, a0 = ((centre - span / 2) * Math.PI) / 180, a1 = ((centre + span / 2) * Math.PI) / 180;
+  const p = (a: number) => `${(200 + r * Math.sin(a)).toFixed(1)} ${(200 - r * Math.cos(a)).toFixed(1)}`;
+  return { ...c, centre, d: `M200 200 L${p(a0)} A${r} ${r} 0 0 1 ${p(a1)} Z` };
+});
+---
+<div class="rose-menu" data-rose-menu>
+  <canvas class="fall" data-fall aria-hidden="true"></canvas>
+  <div class="rose-box" data-rose-box>
+    <div class="glow" aria-hidden="true"></div>
+    <Image src={rose} alt="" widths={[480, 640]} sizes="(max-width: 640px) 86vw, 640px" loading="eager" fetchpriority="high" class="rose-img" />
+    <svg class="zones" viewBox="0 0 400 400">
+      {zones.map((z, i) => (
+        <a href={`/our-work/${z.slug}`} aria-label={`Open the ${z.name} album`} data-zone={i} data-slug={z.slug}>
+          <path d={z.d} />
+        </a>
+      ))}
+    </svg>
+    {zones.map((z, i) => (
+      <a class="tag" href={`/our-work/${z.slug}`} data-zone={i} data-slug={z.slug} tabindex="-1"
+        style={`left:${Math.sin((z.centre * Math.PI) / 180) > 0 ? 112 : -12}%;top:${50 - 40 * Math.cos((z.centre * Math.PI) / 180)}%`}>
+        <span><small>Album</small>{z.name}</span><i>›</i>
+      </a>
+    ))}
+  </div>
+  <p class="hint label">Tap a petal to open an album</p>
+  <div class="album-buttons" aria-label="Albums">
+    {zones.map((z, i) => <a class="btn-ghost !min-h-[46px] !px-6" href={`/our-work/${z.slug}`} data-zone={i} data-slug={z.slug}>{z.name}</a>)}
+  </div>
+</div>
+<canvas class="storm" data-storm aria-hidden="true"></canvas>
+
+<style>
+  .rose-menu { position: relative; display: flex; flex-direction: column; align-items: center; }
+  .fall { position: absolute; left: 50%; top: 0; width: 100vw; height: 140%; transform: translateX(-50%); pointer-events: none; z-index: 0; }
+  .rose-box { position: relative; width: min(64vh, 82vw, 640px); aspect-ratio: 1; z-index: 1; }
+  .rose-box :global(.rose-img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+    filter: drop-shadow(0 40px 50px rgb(90 10 25 / .28)) saturate(1.15) brightness(1.04);
+    animation: breathe 6s ease-in-out infinite; transform-origin: 50% 55%; }
+  @keyframes breathe { 0%, 100% { transform: rotate(-2.2deg) scale(1); } 50% { transform: rotate(2.2deg) scale(1.035); } }
+  .glow { position: absolute; inset: 12%; border-radius: 50%; background: radial-gradient(circle, rgb(255 140 155 / .35), transparent 65%); filter: blur(30px); animation: glow 6s ease-in-out infinite; }
+  @keyframes glow { 50% { transform: scale(1.12); opacity: .7; } }
+  .zones { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .zones path { fill: transparent; cursor: pointer; transition: fill .4s; }
+  .zones a.lit path { fill: rgb(255 220 226 / .22); }
+  .zones a:focus-visible path { stroke: var(--color-garnet); stroke-width: 2; stroke-dasharray: 5 6; }
+  .tag { position: absolute; transform: translate(-50%, -50%); display: flex; gap: 12px; align-items: center; padding: 10px 22px; border-radius: 999px;
+    background: var(--color-pearl); border: 1px solid rgb(142 27 46 / .2); font-family: var(--font-serif); font-size: clamp(22px, 2.2vw, 30px); line-height: 1.05; text-align: left;
+    box-shadow: 0 12px 30px -18px rgb(92 6 19 / .5); transition: background .35s, color .35s, transform .35s; white-space: nowrap; z-index: 3; }
+  .tag small { display: block; font-family: var(--font-sans); font-size: 10px; letter-spacing: .24em; text-transform: uppercase; color: var(--color-muted); }
+  .tag i { font-style: normal; color: var(--color-garnet); transition: transform .35s; }
+  .tag.lit { background: var(--color-garnet); color: var(--color-pearl); transform: translate(-50%, -50%) scale(1.06); }
+  .tag.lit small, .tag.lit i { color: var(--color-petal); }
+  .tag.lit i { transform: translateX(5px); }
+  .hint { margin-top: .5rem; color: var(--color-muted); position: relative; z-index: 1; }
+  .album-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 14px; position: relative; z-index: 1; }
+  .album-buttons a.lit { background: var(--color-charcoal); color: var(--color-pearl); }
+  .storm { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 60; }
+  @media (max-width: 900px) { .tag { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .rose-box :global(.rose-img), .glow { animation: none; } }
+</style>
+
+<script>
+  import { drawPetal, fitCanvas, tween, ease, reducedMotion, DPR, type Petal } from '../scripts/particles';
+
+  const menu = document.querySelector<HTMLElement>('[data-rose-menu]');
+  if (menu) {
+    const box = menu.querySelector<HTMLElement>('[data-rose-box]')!;
+    const all = [...menu.querySelectorAll<HTMLElement>('[data-zone]')];
+    const light = (i: number | null) => all.forEach((el) => el.classList.toggle('lit', i !== null && el.dataset.zone === String(i)));
+    all.forEach((el) => {
+      const i = Number(el.dataset.zone);
+      el.addEventListener('pointerenter', () => light(i));
+      el.addEventListener('focus', () => light(i));
+      el.addEventListener('pointerleave', () => light(null));
+      el.addEventListener('blur', () => light(null));
+    });
+    // show the rose is a menu: each album glows in turn
+    if (!reducedMotion()) [0, 1, 2].forEach((i, k) => setTimeout(() => light(i), 1000 + k * 750));
+    setTimeout(() => light(null), 1000 + 3 * 750);
+
+    // petals falling beneath the rose (half resolution, 30 updates a second)
+    const fall = menu.querySelector<HTMLCanvasElement>('[data-fall]')!;
+    const fctx = fall.getContext('2d')!;
+    const S = 0.5, petals: Petal[] = [];
+    let W = 0, H = 0, running = true, frame = 0, acc = 0, last = 0;
+    const size = () => { const r = fall.getBoundingClientRect(); W = r.width; H = r.height; fall.width = W * S; fall.height = H * S; };
+    const roseAt = () => { const f = fall.getBoundingClientRect(), b = box.getBoundingClientRect(); return { x: b.left - f.left + b.width / 2, y: b.top - f.top + b.height * 0.66, r: b.width / 2 }; };
+    const spawn = (burst = false) => {
+      const R = roseAt();
+      petals.push({ x: R.x + (Math.random() * 2 - 1) * R.r * (burst ? 0.7 : 0.45), y: R.y + Math.random() * R.r * 0.12,
+        vx: (Math.random() - 0.5) * (burst ? 1.4 : 0.5), vy: 0.35 + Math.random() * (burst ? 1 : 0.5), rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.05,
+        flip: Math.random() * 6.28, vf: 0.03 + Math.random() * 0.04, s: 9 + Math.random() * 10, sway: Math.random() * 6.28, pal: Math.floor(Math.random() * 4), life: 0 });
+    };
+    const tick = (t: number) => {
+      if (!running) return;
+      if ((frame++ & 1) === 0) {
+        const dt = Math.min(80, t - (last || t)); last = t; acc += dt;
+        if (acc > 240 && petals.length < 55) { acc = 0; spawn(); }
+        const R = roseAt();
+        fctx.clearRect(0, 0, fall.width, fall.height);
+        for (let i = petals.length - 1; i >= 0; i--) {
+          const p = petals[i];
+          p.life++; p.sway += 0.05;
+          p.x += (p.vx! + Math.sin(p.sway) * 0.45) * 2; p.y += p.vy! * 2; p.vy = Math.min(p.vy! + 0.008, 1.6);
+          p.rot += p.vr! * 2; p.flip += p.vf! * 2;
+          const fade = Math.min(1, p.life / 10) * Math.max(0, 1 - (p.y - R.y) / (R.r * 1.25));
+          drawPetal(fctx, p, fade, S);
+          if (fade <= 0 && p.life > 10) petals.splice(i, 1);
+        }
+      }
+      requestAnimationFrame(tick);
+    };
+    if (!reducedMotion()) {
+      size(); addEventListener('resize', size);
+      setTimeout(() => { size(); for (let i = 0; i < 28; i++) setTimeout(() => spawn(true), i * 40); }, 700);
+      requestAnimationFrame(tick);
+      document.addEventListener('visibilitychange', () => { running = !document.hidden; last = 0; if (running) requestAnimationFrame(tick); });
+    }
+
+    // tapping an album: petals burst from the tap and flood the screen, then the album page takes over
+    const storm = document.querySelector<HTMLCanvasElement>('[data-storm]')!;
+    const sctx = storm.getContext('2d')!;
+    menu.querySelectorAll<HTMLAnchorElement>('a[data-slug]').forEach((a) => a.addEventListener('click', async (e) => {
+      if (reducedMotion() || e.metaKey || e.ctrlKey) return;
+      e.preventDefault();
+      const r = a.getBoundingClientRect();
+      const ox = e.clientX || r.left + r.width / 2, oy = e.clientY || r.top + r.height / 2;
+      fitCanvas(storm);
+      const N = Math.min(800, Math.floor((innerWidth * innerHeight) / 1700));
+      const maxR = Math.hypot(innerWidth, innerHeight);
+      const ps: Petal[] = Array.from({ length: N }, () => ({ x: ox, y: oy, ang: Math.random() * 6.28, sp: 2 + Math.random() * 9, rot: Math.random() * 6.28, flip: Math.random() * 6.28, s: 9 + Math.random() * 20, pal: Math.floor(Math.random() * 4), delay: Math.random() * 0.25 }));
+      await tween(1100, (k) => {
+        sctx.clearRect(0, 0, storm.width, storm.height);
+        for (const p of ps) {
+          const kk = Math.max(0, Math.min(1, (k - p.delay) / (1 - p.delay)));
+          const rr = ease.outExpo(kk) * maxR * (0.25 + p.sp / 11) * 0.75, an = p.ang + kk * 2.2;
+          p.x = ox + Math.cos(an) * rr; p.y = oy + Math.sin(an) * rr; p.rot += 0.04; p.flip += 0.08;
+          drawPetal(sctx, p, 1, DPR);
+        }
+      }, ease.linear);
+      sessionStorage.setItem('bloom-from', JSON.stringify({ x: ox / innerWidth, y: oy / innerHeight, t: Date.now() }));
+      location.href = a.href;
+    }));
+  }
+</script>
