@@ -1,0 +1,39 @@
+---
+// Vector redraw of the client's logo (from her round "Blooming EVENTS" mark): a double circle,
+// a single flowing line running through it, "Blooming" in a monoline script, "EVENTS" in serif caps,
+// and "Turning moments into memories" curving round the base. Colour follows `currentColor`.
+// variant "wordmark" = just the flowing line, "Blooming" and "EVENTS" (for the header).
+import '@fontsource/satisfy/400.css';
+import '@fontsource/cormorant/600.css';
+import '@fontsource/cormorant/700.css';
+import '@fontsource/cormorant/600-italic.css';
+interface Props { variant?: 'full' | 'wordmark'; class?: string; title?: string }
+const { variant = 'full', class: cls = '', title = 'Blooming Events' } = Astro.props;
+const full = variant === 'full';
+// the flowing line (her signature stroke): starts left, waves through the circle, ends in a small upward hook
+const wave = 'M10 336 C 60 352, 110 372, 150 352 S 196 304, 228 322 S 262 370, 296 356 M 612 352 C 650 340, 676 318, 706 330 S 744 350, 770 332 S 812 298, 840 308 C 852 312, 856 300, 852 286';
+---
+<svg class={`blooming-logo ${cls}`} viewBox={full ? '0 0 860 640' : '150 250 610 205'} role="img" aria-label={title} xmlns="http://www.w3.org/2000/svg">
+  <title>{title}</title>
+  <defs>
+    <path id="bl-arc" d="M 192 430 A 268 268 0 0 0 708 430" />
+  </defs>
+  {full && (
+    <g fill="none" stroke="currentColor" stroke-linecap="round">
+      <circle cx="450" cy="322" r="292" stroke-width="4.5" />
+      <path d="M 166 344 A 284 296 0 0 1 734 344" stroke-width="4.5" />
+    </g>
+  )}
+  <path d={wave} fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="452" y="372" text-anchor="middle" class="script" fill="currentColor" stroke="currentColor" stroke-width="0.6" paint-order="stroke">Blooming</text>
+  <text x="452" y="440" text-anchor="middle" class="caps" fill="currentColor">EVENTS</text>
+  {full && (
+    <text class="tag" fill="currentColor"><textPath href="#bl-arc" startOffset="50%" text-anchor="middle">Turning moments into memories</textPath></text>
+  )}
+</svg>
+<style>
+  .blooming-logo { display: block; overflow: visible; }
+  .blooming-logo .script { font-family: 'Satisfy', cursive; font-size: 100px; }
+  .blooming-logo .caps { font-family: 'Cormorant', Georgia, serif; font-weight: 700; font-size: 56px; letter-spacing: .03em; }
+  .blooming-logo .tag { font-family: 'Cormorant', Georgia, serif; font-style: italic; font-weight: 600; font-size: 38px; letter-spacing: .03em; }
+</style>

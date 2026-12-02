@@ -82,6 +82,17 @@ const celebrate = album.theme === 'celebration';
   .copy :global(h2 em) { color: #F2B8BF; }
   .theme-celebration .copy :global(h2 em) { color: #F0D9A4; }
   .copy :global(p.text) { font-family: var(--font-serif); font-size: clamp(20px, 1.7vw, 27px); line-height: 1.5; color: #E5D6CE; margin-top: 26px; max-width: 30ch; }
+  .copy :global(.facts) { margin-top: 30px; display: grid; gap: 10px; max-width: 34rem; padding-top: 18px; border-top: 1px solid rgb(205 176 138 / .3);
+    opacity: 0; transform: translateY(10px); animation: factsIn 1s .9s cubic-bezier(.2,.8,.2,1) forwards; }
+  @keyframes factsIn { to { opacity: 1; transform: none; } }
+  .copy :global(.facts div) { display: grid; grid-template-columns: 7.5rem 1fr; gap: 12px; align-items: baseline; }
+  .copy :global(.facts dt) { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: #CDB08A; }
+  .copy :global(.facts dd) { font-size: 15px; color: #E5D6CE; }
+  .copy :global(.facts dd em) { font-family: var(--font-serif); font-size: 1.15em; color: #F2B8BF; }
+  .theme-celebration .copy :global(.facts dd em) { color: #F0D9A4; }
+  .copy :global(.swatches) { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .copy :global(.swatches span) { width: 18px; height: 18px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px rgb(255 255 255 / .25); }
+  .copy :global(.swatches small) { margin-left: 6px; font-size: 13px; color: #BFAEA6; }
   .copy :global(.w) { display: inline-block; opacity: 0; transform: translateY(.6em) rotate(4deg); filter: blur(8px); transition: opacity 1s, transform 1.2s cubic-bezier(.2,.8,.2,1), filter 1s; }
   .copy :global(.w.in) { opacity: 1; transform: none; filter: none; }
 
@@ -130,6 +141,8 @@ const celebrate = album.theme === 'celebration';
   @media (max-width: 860px) {
     .chapter { grid-template-columns: 1fr; padding: 9vh 6vw 15vh; align-content: start; gap: 2vh; }
     .stage-film { height: 44vh; order: -1; }
+    .copy :global(.facts) { margin-top: 12px; padding-top: 10px; gap: 6px; } .copy :global(.facts .hl), .copy :global(.swatches small) { display: none; }
+    .copy :global(.facts div) { grid-template-columns: 5.5rem 1fr; } .copy :global(.facts dd) { font-size: 13px; }
     .copy :global(h2) { font-size: 34px; margin-top: 10px; } .copy :global(p.text) { font-size: 17px; line-height: 1.45; margin-top: 8px; }
     .watch-hint { display: none; }
     .controls { left: 6vw; right: 6vw; justify-content: space-between; }

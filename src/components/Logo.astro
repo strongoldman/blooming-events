@@ -1,8 +1,12 @@
 ---
-interface Props { class?: string }
-const { class: cls = '' } = Astro.props;
+// Her logo, redrawn as a crisp vector (see BloomingLogo.astro). Colour follows the text colour.
+// variant "wordmark" (header) or "full" (round logo with the tagline, footer).
+import BloomingLogo from './BloomingLogo.astro';
+interface Props { class?: string; tone?: 'dark' | 'light'; variant?: 'wordmark' | 'full'; link?: boolean }
+const { class: cls = '', tone = 'dark', variant = 'wordmark', link = true } = Astro.props;
+const colour = tone === 'light' ? 'text-pearl' : 'text-charcoal';
+const size = variant === 'full' ? 'w-[210px] md:w-[230px]' : 'w-[184px] md:w-[214px]';
 ---
-<a href="/" class={`inline-flex items-baseline gap-2 leading-none ${cls}`} aria-label="Blooming Events, home">
-  <span class="font-serif italic text-[1.7rem]">Blooming</span>
-  <span class="label !text-[.62rem]">Events</span>
-</a>
+{link
+  ? <a href="/" class={`inline-flex items-center ${colour} ${cls}`} aria-label="Blooming Events, home"><BloomingLogo variant={variant} class={size} /></a>
+  : <span class={`${colour} ${cls}`}><BloomingLogo variant={variant} class={size} /></span>}

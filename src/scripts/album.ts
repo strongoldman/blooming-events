@@ -196,7 +196,14 @@ export function startAlbum(root: HTMLElement) {
   function render(i: number) {
     idx = i;
     const c = album.chapters[i];
-    copy.innerHTML = `<p class="label kicker">${c.kicker} · ${album.name}</p><h2>${words(c.title)}</h2><p class="text">${words(c.text)}</p>`;
+    const ev = album.event;
+    const facts = ev ? `<dl class="facts">
+        <div><dt>Occasion</dt><dd>${ev.occasion}${ev.theme ? ` · <em>${ev.theme}</em>` : ''}</dd></div>
+        ${ev.place ? `<div><dt>Place</dt><dd>${ev.place}</dd></div>` : ''}${ev.date ? `<div><dt>When</dt><dd>${ev.date}</dd></div>` : ''}${ev.guests ? `<div><dt>Guests</dt><dd>${ev.guests}</dd></div>` : ''}
+        <div><dt>Palette</dt><dd class="swatches">${ev.palette.map((p) => `<span title="${p.name}" style="--c:${p.hex}"></span>`).join('')}<small>${ev.palette.map((p) => p.name).join(', ')}</small></dd></div>
+        <div class="hl"><dt>Highlights</dt><dd>${ev.highlights.join(' · ')}</dd></div>
+      </dl>` : '';
+    copy.innerHTML = `<p class="label kicker">${c.kicker} · ${album.name}</p><h2>${words(c.title)}</h2><p class="text">${words(c.text)}</p>${facts}`;
     copy.style.setProperty('--rule', '0');
     requestAnimationFrame(() => { copy.style.setProperty('--rule', '1'); copy.querySelectorAll('.w').forEach((w, k) => setTimeout(() => w.classList.add('in'), 120 + k * 38)); });
     film.style.setProperty('--bloom', '.08'); film.style.setProperty('--fo', '0');

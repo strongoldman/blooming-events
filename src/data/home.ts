@@ -7,6 +7,8 @@ export type Collection = {
   theme: 'petals' | 'celebration';
   chapters: Chapter[];
   finale: { kicker: string; title: string; text: string; cta: string };
+  /** Facts about the featured event. Only what is confirmed: leave place/date/guests out until the client gives them. */
+  event?: { occasion: string; theme?: string; palette: { name: string; hex: string }[]; highlights: string[]; place?: string; date?: string; guests?: string };
 };
 
 // Three albums on the rose. Each chapter is a 6-8 s highlight (see scripts/media/highlights.py).
@@ -30,6 +32,12 @@ export const collections: Collection[] = [
       { kicker: 'Chapter two', title: 'A table set <em>for celebration</em>', text: 'Long white tables, gold chairs, lilies and sunflowers under soft draped light, so every guest feels part of the moment.', video: '/media/birthdays/the-table.mp4', poster: '/media/birthdays/the-table.jpg' },
       { kicker: 'Chapter three', title: 'In <em>every</em> detail', text: 'Silver chargers, named place cards and a black, white and silver palette carried through the room. Tell us your colours and we will bring them to life.', video: '/media/birthdays/the-details.mp4', poster: '/media/birthdays/the-details.jpg' },
     ],
+    event: {
+      occasion: 'Birthday celebration',
+      theme: 'A White Affair',
+      palette: [{ name: 'Black', hex: '#1E1E22' }, { name: 'White', hex: '#F4F1EC' }, { name: 'Silver', hex: '#C9CDD2' }, { name: 'Gold', hex: '#D4AF6A' }],
+      highlights: ['Portrait displays', 'Balloon installations', 'Lilies and sunflowers', 'Silver chargers'],
+    },
     finale: { kicker: 'Your day is next', title: 'Let us plan <em>your</em> celebration.', text: 'Share your date, your colours and the feeling you want. A real member of our team will reply personally.', cta: 'Plan a birthday with us' },
   },
   {
@@ -42,6 +50,12 @@ export const collections: Collection[] = [
       { kicker: 'Chapter two', title: 'Their story, <em>told with care</em>', text: 'Portraits, tribute walls and keepsake displays let every guest pause and remember. We design each one around the photographs and words your family chooses.', video: '/media/tributes/tributes.mp4', poster: '/media/tributes/tributes.jpg' },
       { kicker: 'Chapter three', title: 'A gathering that feels <em>like home</em>', text: 'From the ceiling to the last place setting, we create a calm, beautiful space for family and friends to celebrate a life well lived.', video: '/media/tributes/reception.mp4', poster: '/media/tributes/reception.jpg' },
     ],
+    event: {
+      occasion: 'Memorial tribute',
+      theme: 'A celebration of life',
+      palette: [{ name: 'Teal', hex: '#1E8C8E' }, { name: 'White', hex: '#F4F1EC' }, { name: 'Gold', hex: '#CDB08A' }, { name: 'Cornflower blue', hex: '#8AA8E0' }],
+      highlights: ['Portrait and tribute walls', 'Draped ceiling with crystals', 'Gold candelabras', 'Serpentine head table'],
+    },
     finale: { kicker: 'Whenever you are ready', title: 'Let us honour <em>them</em> beautifully.', text: 'Tell us about the person you are celebrating. A real member of our team will reply, gently and personally.', cta: 'Plan a tribute with us' },
   },
 ];
