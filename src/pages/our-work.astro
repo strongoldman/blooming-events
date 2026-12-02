@@ -1,0 +1,23 @@
+---
+import Base from '../layouts/Base.astro';
+import Album from '../components/Album.astro';
+import VineFrame from '../components/VineFrame.astro';
+import { collections } from '../data/home';
+---
+<Base
+  title="Our work · Blooming Events, Benin City"
+  description="Albums of weddings, birthdays, engagements and tributes planned and styled by Blooming Events in Benin City and across Nigeria."
+>
+  <VineFrame />
+  <header class="bg-linen px-5 pb-12 pt-32 text-center md:px-8">
+    <p class="label text-muted">Our work</p>
+    <h1 class="mx-auto mt-4 max-w-[16ch] text-[clamp(2.8rem,7vw,5.2rem)]">Every celebration, <em class="text-garnet">kept like a keepsake.</em></h1>
+    <p class="mx-auto mt-5 max-w-[46ch] text-muted">Choose an album, tap the cover to open it, and watch the moments inside.</p>
+    <nav class="mt-8 flex flex-wrap justify-center gap-2" aria-label="Albums">
+      {collections.map((c) => <a class="btn-ghost !min-h-[44px] !px-5 text-[.92rem]" href={`#${c.slug}`}>{c.name}</a>)}
+    </nav>
+  </header>
+  <div class="bg-pearl">
+    {collections.map((c, i) => <Album collection={c} index={i} />)}
+  </div>
+</Base>

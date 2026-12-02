@@ -15,7 +15,7 @@ Blooming Events is a new event planning and styling brand in Ugbor, GRA, Benin C
 
 ## 3. Must-haves (v1)
 1. Beautiful public site: Home, About, Services, Our Work, FAQ, Contact
-2. The blooming flower (Blender-rendered): three tap zones (Weddings, Birthdays, Engagements) open each collection's lookbook
+2. The blooming flower (Blender-rendered): four tap zones (Weddings, Birthdays, Engagements, Tributes) open each collection's lookbook
 3. Lookbook albums that play like a slideshow
 4. Quote-request form saved to the database
 5. Staff area (login) with every enquiry, notes and status

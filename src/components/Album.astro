@@ -1,0 +1,167 @@
+---
+// One collection's logbook: closed cover -> tap to open -> video pages inside.
+// Art: when Blender renders exist in /book/ (cover.webp, open.webp), they replace the drawn stand-in.
+import type { Collection } from '../data/home';
+interface Props { collection: Collection; index: number }
+const { collection: c, index } = Astro.props;
+const empty = c.pages.length === 0;
+---
+<section id={c.slug} class="album-section scroll-mt-24 px-5 py-16 md:px-8 md:py-24" aria-labelledby={`${c.slug}-h`} data-album>
+  <div class="mx-auto max-w-[1200px]">
+    <div class="mb-8 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <p class="label text-muted">Album {String(index + 1).padStart(2, '0')}</p>
+        <h2 id={`${c.slug}-h`} class="mt-2 text-[clamp(2.4rem,5.5vw,4rem)]">{c.name}</h2>
+      </div>
+      <p class="max-w-[38ch] text-muted">{c.line}</p>
+    </div>
+
+    <div class="book" data-state="closed">
+      <!-- closed cover (a big button) -->
+      <button class="cover" type="button" data-open aria-label={`Open the ${c.name} album`}>
+        <span class="cover-art" aria-hidden="true">
+          <svg class="vines" viewBox="0 0 300 400" preserveAspectRatio="none">
+            <use href="#vine-frame" />
+          </svg>
+          <span class="plate">
+            <span class="label !text-[.6rem] text-champagne">Blooming Events</span>
+            <span class="font-serif text-[clamp(1.8rem,5vw,2.8rem)] italic text-champagne">{c.name}</span>
+            <span class="rule"></span>
+          </span>
+        </span>
+        <span class="tap label">Tap to open</span>
+      </button>
+
+      <!-- open spread -->
+      <div class="spread" hidden data-spread>
+        <div class="page left">
+          <p class="label text-muted">Blooming Events ✦ {c.name}</p>
+          {empty ? (
+            <div class="mt-8">
+              <h3 class="text-[2rem]">This album is being filled</h3>
+              <p class="mt-3 text-muted">We're adding our latest {c.name.toLowerCase()} soon. In the meantime, tell us about yours.</p>
+              <a href="/#quote" class="btn-primary mt-6">Plan your {c.name.toLowerCase().replace(/s$/, '')}</a>
+            </div>
+          ) : (
+            c.pages.map((p, i) => (
+              <div class="page-text mt-8" data-page-text={i} hidden={i !== 0}>
+                <h3 class="text-[clamp(1.8rem,3vw,2.4rem)]">{p.title}</h3>
+                <p class="mt-3 max-w-[36ch] text-muted">{p.caption}</p>
+              </div>
+            ))
+          )}
+          <div class="mt-auto flex items-center justify-between gap-3 pt-6">
+            {!empty && c.pages.length > 1 && (
+              <div class="flex items-center gap-2">
+                <button class="nav-btn" type="button" data-prev aria-label="Previous page">‹</button>
+                <span class="font-serif italic text-muted" data-count>1 of {c.pages.length}</span>
+                <button class="nav-btn" type="button" data-next aria-label="Next page">›</button>
+              </div>
+            )}
+            <button class="font-medium underline decoration-champagne underline-offset-8 hover:decoration-garnet" type="button" data-close>Close album</button>
+          </div>
+        </div>
+        <div class="page right">
+          {empty ? (
+            <div class="grid h-full place-items-center text-center">
+              <p class="font-serif text-[1.6rem] italic text-muted">Photographs coming soon</p>
+            </div>
+          ) : (
+            c.pages.map((p, i) => (
+              <figure class="frame" data-page={i} hidden={i !== 0}>
+                <video class="h-full w-full object-cover" controls muted playsinline preload="none" poster={p.poster} aria-label={p.title}>
+                  <source src={p.video} type="video/mp4" />
+                </video>
+              </figure>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .book { position: relative; margin-inline: auto; perspective: 2200px; }
+  /* closed cover: tall old book */
+  .cover { position: relative; display: grid; place-items: center; width: min(88vw, 460px); aspect-ratio: 3 / 4; margin-inline: auto; border-radius: 6px 14px 14px 6px; cursor: pointer;
+    background: radial-gradient(120% 90% at 40% 30%, #4A1A20 0%, #2B0F13 55%, #1A090C 100%);
+    box-shadow: inset 10px 0 18px rgb(0 0 0 / .55), inset -2px 0 0 rgb(205 176 138 / .25), 0 30px 60px -20px rgb(38 39 44 / .55), 10px 12px 0 -4px #E9DFC9, 12px 14px 0 -4px #cdbf9f;
+    transform-origin: left center; transition: transform 1.2s var(--ease-bloom), box-shadow .4s; }
+  .cover:hover { transform: rotateY(-6deg); }
+  .cover:focus-visible { outline: 3px solid var(--color-rose); outline-offset: 6px; }
+  .cover-art { position: absolute; inset: 0; }
+  .vines { position: absolute; inset: 4%; width: 92%; height: 92%; }
+  .plate { position: absolute; inset: 30% 18%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .4rem; border: 1px solid rgb(205 176 138 / .6); outline: 1px solid rgb(205 176 138 / .35); outline-offset: 6px; border-radius: 4px; background: rgb(26 9 12 / .55); text-align: center; }
+  .rule { width: 40%; height: 1px; background: rgb(205 176 138 / .6); }
+  .tap { position: absolute; bottom: -2.8rem; color: var(--color-muted); animation: pulse 2.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .45; } }
+
+  /* open spread */
+  .spread { display: grid; grid-template-columns: 1fr; gap: 0; border-radius: 10px; overflow: hidden;
+    background: linear-gradient(90deg, #F4ECDD 0%, #EFE5D2 48%, #D9CBB1 50%, #EFE5D2 52%, #F4ECDD 100%);
+    box-shadow: 0 30px 70px -25px rgb(38 39 44 / .6), inset 0 0 0 10px #2B0F13, inset 0 0 0 11px rgb(205 176 138 / .5); }
+  .page { display: flex; flex-direction: column; padding: 2.2rem 1.6rem; min-height: 0; }
+  .page.right { padding-top: 0; }
+  .frame { aspect-ratio: 9 / 16; width: min(100%, 360px); margin-inline: auto; background: #1A090C; padding: 8px; border-radius: 4px; box-shadow: 0 10px 30px -10px rgb(0 0 0 / .5); transform: rotate(-1deg); }
+  .frame video { border-radius: 2px; background: #000; }
+  .nav-btn { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; border: 1px solid rgb(38 39 44 / .25); font-size: 1.4rem; }
+  .nav-btn:hover { background: var(--color-charcoal); color: var(--color-pearl); }
+  @media (min-width: 900px) {
+    .spread { grid-template-columns: 1fr 1fr; min-height: 640px; }
+    .page { padding: 3rem; }
+    .page.right { padding: 2.5rem; display: grid; place-items: center; }
+  }
+  .book[data-state="opening"] .cover { transform: rotateY(-110deg); box-shadow: none; }
+  .spread.is-in { animation: rise .9s var(--ease-bloom) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(16px) scale(.98); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .tap { animation: none; } .cover { transition: none; } .spread.is-in { animation: none; } }
+</style>
+
+<script>
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll<HTMLElement>('[data-album]').forEach((album) => {
+    const book = album.querySelector<HTMLElement>('.book')!;
+    const cover = album.querySelector<HTMLButtonElement>('[data-open]')!;
+    const spread = album.querySelector<HTMLElement>('[data-spread]')!;
+    const frames = [...album.querySelectorAll<HTMLElement>('[data-page]')];
+    const texts = [...album.querySelectorAll<HTMLElement>('[data-page-text]')];
+    const count = album.querySelector('[data-count]');
+    let page = 0;
+
+    const show = (n: number, play = true) => {
+      frames.forEach((f, i) => { f.hidden = i !== n; if (i !== n) f.querySelector('video')?.pause(); });
+      texts.forEach((t, i) => (t.hidden = i !== n));
+      page = n;
+      if (count) count.textContent = `${n + 1} of ${frames.length}`;
+      const v = frames[n]?.querySelector('video');
+      if (v && play) { v.preload = 'auto'; v.play().catch(() => {}); }
+    };
+    const open = () => {
+      book.dataset.state = 'opening';
+      setTimeout(() => {
+        cover.hidden = true;
+        spread.hidden = false;
+        spread.classList.add('is-in');
+        book.dataset.state = 'open';
+        show(page);
+        spread.querySelector<HTMLElement>('h3, button')?.focus({ preventScroll: true });
+      }, reduce ? 0 : 900);
+    };
+    const close = () => {
+      frames.forEach((f) => f.querySelector('video')?.pause());
+      spread.hidden = true;
+      spread.classList.remove('is-in');
+      cover.hidden = false;
+      book.dataset.state = 'closed';
+      cover.focus({ preventScroll: true });
+    };
+    cover.addEventListener('click', open);
+    album.querySelector('[data-close]')?.addEventListener('click', close);
+    album.querySelector('[data-next]')?.addEventListener('click', () => show((page + 1) % frames.length));
+    album.querySelector('[data-prev]')?.addEventListener('click', () => show((page - 1 + frames.length) % frames.length));
+  });
+  // arriving from a petal (/our-work#tributes): bring that album into view and invite the tap
+  const target = location.hash && document.querySelector<HTMLElement>(`${location.hash}[data-album] [data-open]`);
+  if (target) setTimeout(() => target.focus({ preventScroll: true }), 300);
+</script>

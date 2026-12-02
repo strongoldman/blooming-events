@@ -4,7 +4,7 @@ Run inside Blender:  exec(open(r"<repo>/design/blender/build_flower.py").read())
 Re-running rebuilds everything from scratch (only objects in the "Flower" collection are removed).
 
 Structure
-- 6 outer petals; each collection owns a 120° wedge of two petals (Weddings, Birthdays, Engagements)
+- 8 outer petals; each collection owns a 90° wedge of two petals (Weddings, Birthdays, Engagements, Tributes)
 - middle ring (6), inner ring (5), core (4 tightly curled petals)
 - champagne-gold centre with stamens
 Each petal has shape keys: Basis = open, "Bud" = closed and cupped. Tilt + Bud value are animated.
@@ -12,7 +12,7 @@ Each petal has shape keys: Basis = open, "Bud" = closed and cupped. Tilt + Bud v
 import bpy, bmesh, math, random
 from mathutils import Vector
 
-COLLECTIONS = ["Weddings", "Birthdays", "Engagements"]  # zone k//2 -> outer petals k
+COLLECTIONS = ["Weddings", "Birthdays", "Engagements", "Tributes"]  # outer petal k -> zone k//2
 FPS = 24
 BLOOM_END = 60          # bud -> open in 2.5 s
 IDLE_END = 108          # seamless breathing loop 60..108
@@ -213,7 +213,7 @@ def gold_material():
 # ---------------------------------------------------------------- flower
 RINGS = [
     # name, count, offset deg, length, width, root radius, open tilt, bud tilt, start, end frames
-    dict(name="Outer", n=6, off=0, L=1.0, W=0.62, r0=0.10, open=10, bud=76, f0=1, f1=40,
+    dict(name="Outer", n=8, off=0, L=1.0, W=0.52, r0=0.10, open=10, bud=76, f0=1, f1=40,
          open_kw=dict(cup=0.5, curl=0.22, bend=0.10, ruffle=0.012, roll=0.9),
          bud_kw=dict(cup=0.55, curl=-0.05, bend=0.42, ruffle=0.0, shrink=0.46)),
     dict(name="Second", n=7, off=17, L=0.86, W=0.55, r0=0.095, open=26, bud=78, f0=6, f1=44,

@@ -1,12 +1,13 @@
 ---
 // TEMPORARY stand-in drawing. Phase 3 swaps the SVG for the Blender-rendered bloom
 // (canvas frame player); the three tap zones, labels and buttons stay the same.
-// The rose has 6 outer petals; each collection owns a 120° wedge (two petals).
+// The rose has 8 outer petals; each of the 4 collections owns a 90° wedge (two petals).
 import { collections } from '../data/home';
-const outer = [0, 60, 120, 180, 240, 300];
-const zones = collections.map((c, i) => ({ ...c, centre: i * 120 + 30 }));
+const outer = [0, 45, 90, 135, 180, 225, 270, 315];
+const span = 360 / collections.length;
+const zones = collections.map((c, i) => ({ ...c, centre: i * span + span / 2 - 22.5 }));
 const wedge = (centre: number) => {
-  const r = 200, a0 = ((centre - 60) * Math.PI) / 180, a1 = ((centre + 60) * Math.PI) / 180;
+  const r = 200, a0 = ((centre - span / 2) * Math.PI) / 180, a1 = ((centre + span / 2) * Math.PI) / 180;
   const p = (a: number) => `${200 + r * Math.sin(a)} ${200 - r * Math.cos(a)}`;
   return `M200 200 L${p(a0)} A${r} ${r} 0 0 1 ${p(a1)} Z`;
 };
@@ -16,10 +17,10 @@ const wedge = (centre: number) => {
     <div class="absolute inset-[6%] rounded-full bg-petal/45 blur-2xl" aria-hidden="true"></div>
     <svg viewBox="0 0 400 400" class="relative h-full w-full overflow-visible">
       <g class="ring outer" aria-hidden="true">
-        {outer.map((a) => <ellipse cx="200" cy="112" rx="52" ry="92" fill="url(#gOuter)" style={`--a:${a}deg`} class="petal" data-zone={Math.floor(a / 120)} />)}
+        {outer.map((a) => <ellipse cx="200" cy="112" rx="44" ry="92" fill="url(#gOuter)" style={`--a:${a}deg`} class="petal" data-zone={Math.floor(a / span)} />)}
       </g>
       <g class="ring inner" aria-hidden="true">
-        {outer.map((a) => <ellipse cx="200" cy="140" rx="36" ry="62" fill="url(#gInner)" style={`--a:${a + 30}deg`} class="petal" />)}
+        {outer.map((a) => <ellipse cx="200" cy="140" rx="30" ry="62" fill="url(#gInner)" style={`--a:${a + 22.5}deg`} class="petal" />)}
       </g>
       <g class="ring core" aria-hidden="true">
         {[0, 72, 144, 216, 288].map((a) => <ellipse cx="200" cy="168" rx="20" ry="34" fill="#D2485C" style={`--a:${a + 12}deg`} class="petal" />)}

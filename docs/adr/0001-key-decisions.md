@@ -12,3 +12,4 @@
 | Homepage direction C "Garden light" (2 Dec 2026) | Chosen by the user from three previews: linen hero, flower centred, headline beneath; charcoal only for "How we work" and footer |
 | Three collections: Weddings, Birthdays, Engagements (2 Dec 2026) | User decision; the rose keeps 6 outer petals for realism, each collection taps a 120° wedge (two petals), with buttons under the flower on phones |
 | Client event photos used without blurring (2 Dec 2026) | User confirmed the client has permission to use these memorial event photos (already published elsewhere). Originals in design/media-source/photos (not in git); web copies in src/assets/photos |
+| Four collections: Weddings, Birthdays, Engagements, Tributes (2 Dec 2026) | User added Tributes. Rose now has 8 outer petals, two per collection (90° tap zones). Petal -> /our-work album: closed cover, tap to open, video pages inside |

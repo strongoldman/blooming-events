@@ -1,8 +1,31 @@
 // Homepage content. Event stories are samples until the client sends real ones.
-export const collections = [
-  { slug: 'weddings', name: 'Weddings', line: 'Vows, colour and every detail in place' },
-  { slug: 'birthdays', name: 'Birthdays', line: 'Milestones styled to feel like you' },
-  { slug: 'engagements', name: 'Engagements', line: 'Intimate moments, beautifully set' },
+export type AlbumPage = { title: string; caption: string; video: string; poster: string };
+export type Collection = { slug: string; name: string; line: string; pages: AlbumPage[] };
+
+// Albums open from the rose's petals. Pages hold real footage only; empty albums say so honestly.
+export const collections: Collection[] = [
+  { slug: 'weddings', name: 'Weddings', line: 'Vows, colour and every detail in place', pages: [] },
+  { slug: 'birthdays', name: 'Birthdays', line: 'Milestones styled to feel like you', pages: [] },
+  { slug: 'engagements', name: 'Engagements', line: 'Intimate moments, beautifully set', pages: [] },
+  {
+    slug: 'tributes',
+    name: 'Tributes',
+    line: 'Celebrating a life with grace and warmth',
+    pages: [
+      {
+        title: 'The tribute walk',
+        caption: 'Portraits, framed tributes and a garden arch welcomed family and friends as they arrived.',
+        video: '/media/tributes/tribute-walk.mp4',
+        poster: '/media/tributes/tribute-walk.jpg',
+      },
+      {
+        title: 'The reception',
+        caption: 'A teal and white ceiling of florals and crystals over gold-legged tables and candelabras.',
+        video: '/media/tributes/reception.mp4',
+        poster: '/media/tributes/reception.jpg',
+      },
+    ],
+  },
 ];
 
 export const services = [
