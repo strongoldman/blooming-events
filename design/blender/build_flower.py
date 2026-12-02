@@ -4,7 +4,7 @@ Run inside Blender:  exec(open(r"<repo>/design/blender/build_flower.py").read())
 Re-running rebuilds everything from scratch (only objects in the "Flower" collection are removed).
 
 Structure
-- 6 outer petals = the six collections (Weddings, Birthdays, Engagements, Corporate, Styling, Destination)
+- 6 outer petals; each collection owns a 120° wedge of two petals (Weddings, Birthdays, Engagements)
 - middle ring (6), inner ring (5), core (4 tightly curled petals)
 - champagne-gold centre with stamens
 Each petal has shape keys: Basis = open, "Bud" = closed and cupped. Tilt + Bud value are animated.
@@ -12,7 +12,7 @@ Each petal has shape keys: Basis = open, "Bud" = closed and cupped. Tilt + Bud v
 import bpy, bmesh, math, random
 from mathutils import Vector
 
-COLLECTIONS = ["Weddings", "Birthdays", "Engagements", "Corporate", "Styling", "Destination"]
+COLLECTIONS = ["Weddings", "Birthdays", "Engagements"]  # zone k//2 -> outer petals k
 FPS = 24
 BLOOM_END = 60          # bud -> open in 2.5 s
 IDLE_END = 108          # seamless breathing loop 60..108
@@ -239,7 +239,7 @@ def build():
     for ring in RINGS:
         for k in range(ring["n"]):
             ang = math.radians(ring["off"] + k * 360 / ring["n"])
-            label = COLLECTIONS[k] if ring["name"] == "Outer" else f"{k + 1}"
+            label = f"{COLLECTIONS[k // 2]}_{'AB'[k % 2]}" if ring["name"] == "Outer" else f"{k + 1}"
             rnd = random.Random(sum(map(ord, ring["name"])) * 31 + k)
             Lk = ring["L"] * rnd.uniform(0.92, 1.06)
             Wk = ring["W"] * rnd.uniform(0.9, 1.08)
@@ -342,13 +342,13 @@ def stage(root):
     area("Fill", (2.8, -1.6, 1.2), 70, 3.0, (0.95, 0.95, 1.0))
     # camera: three-quarter from the front, looking down into the bloom
     cam = bpy.data.objects.get("Camera")
-    cam.location = (0, -2.55, 3.05)
+    cam.location = (0, -1.45, 3.75)  # looking down so all three zones are a fair size
     for c in list(cam.constraints):
         cam.constraints.remove(c)
     t = cam.constraints.new("TRACK_TO")
     t.target = root
-    cam.data.lens = 54
-    cam.data.shift_y = -0.07
+    cam.data.lens = 50
+    cam.data.shift_y = 0.0
     sc.camera = cam
     sc.frame_set(BLOOM_END)
 

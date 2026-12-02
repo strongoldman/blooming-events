@@ -10,3 +10,4 @@
 | Charcoal #26272C used sparingly | Pure graphite can be hard to read on cheap/bright screens |
 | Red palette (rose #B4233A, garnet #8E1B2E, petal #F2B8BF) replaces blush | User chose red; a deep red rose flower ties the site together; all text pairs pass WCAG AA |
 | Homepage direction C "Garden light" (2 Dec 2026) | Chosen by the user from three previews: linen hero, flower centred, headline beneath; charcoal only for "How we work" and footer |
+| Three collections: Weddings, Birthdays, Engagements (2 Dec 2026) | User decision; the rose keeps 6 outer petals for realism, each collection taps a 120° wedge (two petals), with buttons under the flower on phones |

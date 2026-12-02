@@ -3,9 +3,6 @@ export const collections = [
   { slug: 'weddings', name: 'Weddings', line: 'Vows, colour and every detail in place' },
   { slug: 'birthdays', name: 'Birthdays', line: 'Milestones styled to feel like you' },
   { slug: 'engagements', name: 'Engagements', line: 'Intimate moments, beautifully set' },
-  { slug: 'corporate', name: 'Corporate', line: 'Launches, dinners and award nights' },
-  { slug: 'styling', name: 'Styling', line: 'Décor, florals, tablescapes and light' },
-  { slug: 'destination', name: 'Destination', line: 'Your event, anywhere in Nigeria' },
 ];
 
 export const services = [

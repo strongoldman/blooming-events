@@ -6,11 +6,11 @@ import { collections } from '../data/home';
   <div class="mx-auto max-w-[1200px]">
     <div class="flex flex-wrap items-end justify-between gap-4 border-t border-charcoal/10 pt-16">
       <h2 id="work-h" class="text-[clamp(2.6rem,6vw,4.5rem)]">Our <em class="text-garnet">work</em></h2>
-      <p class="max-w-[36ch] text-muted">Six collections, each told like a keepsake album. Open one to turn the pages.</p>
+      <p class="max-w-[36ch] text-muted">Weddings, birthdays and engagements, each told like a keepsake album. Open one to turn the pages.</p>
     </div>
-    <ul class="mt-12 grid grid-cols-2 gap-x-5 gap-y-12 md:grid-cols-3">
+    <ul class="mt-12 grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-3">
       {collections.map((c, i) => (
-        <li class={`reveal ${i % 3 === 1 ? 'md:translate-y-12' : ''}`}>
+        <li class={`reveal ${i === 1 ? 'sm:translate-y-12' : ''}`}>
           <a href={`/our-work#${c.slug}`} class="group block">
             <Media label={c.name} shape="arch" class="aspect-[4/5] transition-transform duration-700 group-hover:-translate-y-1" />
             <h3 class="mt-4 text-[1.7rem] group-hover:text-garnet">{c.name}</h3>
