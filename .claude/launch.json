@@ -12,6 +12,13 @@
       "runtimeExecutable": "python",
       "runtimeArgs": ["-m", "http.server", "4400", "--bind", "127.0.0.1"],
       "port": 4400
+    },
+    {
+      "name": "book-preview-alt",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "4412", "--bind", "127.0.0.1"],
+      "port": 4412,
+      "autoPort": false
     }
   ]
 }

@@ -15,7 +15,8 @@ from mathutils import Vector
 COLLECTIONS = ["Weddings", "Birthdays", "Engagements", "Tributes"]  # outer petal k -> zone k//2
 FPS = 24
 BLOOM_END = 60          # bud -> open in 2.5 s
-IDLE_END = 108          # seamless breathing loop 60..108
+LOOP = 96               # breathing loop length (4 s at 24 fps)
+IDLE_END = BLOOM_END + LOOP   # seamless loop BLOOM_END..IDLE_END
 
 
 def srgb_to_lin(h):
@@ -132,9 +133,9 @@ def petal_material():
     ramp = N("ShaderNodeValToRGB")
     r = ramp.color_ramp
     r.elements[0].position, r.elements[0].color = 0.0, srgb_to_lin("#2A0207")
-    r.elements[1].position, r.elements[1].color = 1.0, srgb_to_lin("#A8162E")
-    e = r.elements.new(0.2); e.color = srgb_to_lin("#560510")
-    e = r.elements.new(0.55); e.color = srgb_to_lin("#8C0B21")
+    r.elements[1].position, r.elements[1].color = 1.0, srgb_to_lin("#D8344C")
+    e = r.elements.new(0.2); e.color = srgb_to_lin("#6A0716")
+    e = r.elements.new(0.55); e.color = srgb_to_lin("#B0122C")
     links(sep.outputs["Y"], ramp.inputs["Fac"])
 
     # 2. soft blotchy colour variation (object-space so each petal differs)
@@ -182,10 +183,10 @@ def petal_material():
     links(bump.outputs["Normal"], bsdf.inputs["Normal"])
 
     bsdf.inputs["Roughness"].default_value = 0.58
-    bsdf.inputs["Subsurface Weight"].default_value = 0.2
+    bsdf.inputs["Subsurface Weight"].default_value = 0.32
     bsdf.inputs["Subsurface Radius"].default_value = (1.0, 0.1, 0.08)
     bsdf.inputs["Subsurface Scale"].default_value = 0.01
-    bsdf.inputs["Sheen Weight"].default_value = 0.35
+    bsdf.inputs["Sheen Weight"].default_value = 0.55
     bsdf.inputs["Sheen Roughness"].default_value = 0.3
     bsdf.inputs["Sheen Tint"].default_value = srgb_to_lin("#E68A98")
     bsdf.inputs["Specular IOR Level"].default_value = 0.3
@@ -194,7 +195,7 @@ def petal_material():
     trans = N("ShaderNodeBsdfTranslucent")
     trans.inputs["Color"].default_value = srgb_to_lin("#C0182F")
     links(edge.outputs["Result"], trans.inputs["Color"])
-    mixs = N("ShaderNodeMixShader"); mixs.inputs["Fac"].default_value = 0.12
+    mixs = N("ShaderNodeMixShader"); mixs.inputs["Fac"].default_value = 0.2
     links(bsdf.outputs["BSDF"], mixs.inputs[1]); links(trans.outputs["BSDF"], mixs.inputs[2])
     links(mixs.outputs["Shader"], out.inputs["Surface"])
     return m
@@ -257,16 +258,28 @@ def build():
                 ob.keyframe_insert("rotation_euler", frame=f)
                 ob.data.shape_keys.key_blocks["Bud"].value = bud
                 ob.data.shape_keys.key_blocks["Bud"].keyframe_insert("value", frame=f)
-            # idle breathing: tiny tilt sway that returns to the open pose at IDLE_END
-            sway = 1.6 if ring["name"] == "Outer" else 1.0
-            phase = k * 8
-            for f, d in ((BLOOM_END, 0), (BLOOM_END + 12 + phase % 12, sway), (BLOOM_END + 36 - phase % 12, -sway * 0.6), (IDLE_END, 0)):
-                ob.rotation_euler = (math.radians(ring["open"] + jitter + d), ob.rotation_euler[1], ob.rotation_euler[2])
+            # alive: each petal sways on its own rhythm and the bloom gently breathes (opens/cups a little);
+            # keys repeat exactly every LOOP frames so the web page can loop it seamlessly
+            sway = {"Outer": 3.2, "Second": 2.6, "Middle": 2.0, "Inner": 1.6, "Core": 1.2}.get(ring["name"], 1.5)
+            breathe = {"Outer": 0.16, "Second": 0.13, "Middle": 0.1, "Inner": 0.08, "Core": 0.06}.get(ring["name"], 0.08)
+            phase = rnd.uniform(0, 2 * math.pi)
+            base_x, ry, rz = ring["open"] + jitter, ob.rotation_euler[1], ob.rotation_euler[2]
+            for j in range(9):                       # 8 steps per loop, j=8 == j=0
+                f = BLOOM_END + j * LOOP // 8
+                a = 2 * math.pi * j / 8
+                d = sway * (math.sin(a + phase) - math.sin(phase))      # 0 at the loop start, continuous with the bloom
+                ob.rotation_euler = (math.radians(base_x + d), ry, rz)
                 ob.keyframe_insert("rotation_euler", frame=f)
+                ob.data.shape_keys.key_blocks["Bud"].value = breathe * 0.5 * (1 - math.cos(a))
+                ob.data.shape_keys.key_blocks["Bud"].keyframe_insert("value", frame=f)
             for fc in ob.animation_data.action.fcurves if ob.animation_data.action else []:
                 for kp in fc.keyframe_points:
                     kp.interpolation = "BEZIER"
                     kp.easing = "AUTO"
+    for j in range(9):
+        a = 2 * math.pi * j / 8
+        root.rotation_euler = (math.radians(2.2 * math.sin(a)), math.radians(1.6 * math.sin(a + 1.3) - 1.6 * math.sin(1.3)), math.radians(6 * math.sin(a)))
+        root.keyframe_insert("rotation_euler", frame=BLOOM_END + j * LOOP // 8)
     # gold centre: domed disc + stamens
     bpy.ops.mesh.primitive_uv_sphere_add(radius=0.07, location=(0, 0, 0.06), segments=32, ring_count=16)
     disc = bpy.context.object
@@ -337,8 +350,8 @@ def stage(root):
         t = o.constraints.new("TRACK_TO")
         t.target = root
         return o
-    area("Key", (-2.2, -2.4, 3.2), 320, 3.0, (1.0, 0.93, 0.86))
-    area("Rim", (2.0, 2.6, 1.6), 260, 2.5, (1.0, 0.82, 0.84))
+    area("Key", (-2.2, -2.4, 3.2), 420, 2.6, (1.0, 0.93, 0.86))
+    area("Rim", (1.6, 2.4, 0.9), 650, 2.2, (1.0, 0.8, 0.82))
     area("Fill", (2.8, -1.6, 1.2), 70, 3.0, (0.95, 0.95, 1.0))
     # camera: three-quarter from the front, looking down into the bloom
     cam = bpy.data.objects.get("Camera")
