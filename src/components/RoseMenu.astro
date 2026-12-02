@@ -1,9 +1,8 @@
 ---
 // The rose is the menu: three tap zones (one per album), big labels beside it, buttons below.
-// It sways and breathes, petals fall beneath it, and tapping floods the screen with petals
-// before the album page continues the transition.
-import { Image } from 'astro:assets';
-import rose from '../assets/rose.png';
+// On arrival it blooms from a bud (Blender frames in /public/rose), then keeps breathing in a
+// seamless loop while petals lift off and float outward on a breeze. Tapping an album floods the
+// screen with petals before the album page continues the transition.
 import { collections } from '../data/home';
 
 const span = 360 / collections.length;
@@ -13,15 +12,27 @@ const zones = collections.map((c, i) => {
   const p = (a: number) => `${(200 + r * Math.sin(a)).toFixed(1)} ${(200 - r * Math.cos(a)).toFixed(1)}`;
   return { ...c, centre, d: `M200 200 L${p(a0)} A${r} ${r} 0 0 1 ${p(a1)} Z` };
 });
+// frame lists (rendered every 2nd frame at 24 fps -> played at 12 fps)
+const STEP = 2, BLOOM_START = 13, BLOOM_END = 60, LOOP_END = 156;
+const bloom: string[] = [];
+for (let f = BLOOM_START; f <= BLOOM_END; f += STEP) bloom.push(`bloom_${String(f).padStart(3, '0')}`);
+bloom.push(`bloom_${String(BLOOM_END).padStart(3, '0')}`);
+const loop: string[] = [];
+for (let f = BLOOM_END; f < LOOP_END; f += STEP) loop.push(`loop_${String(f).padStart(3, '0')}`);
+const frames = JSON.stringify({ bloom, loop, fps: 24 / STEP });
 ---
-<div class="rose-menu" data-rose-menu>
-  <canvas class="fall" data-fall aria-hidden="true"></canvas>
+<div class="rose-menu" data-rose-menu data-frames={frames}>
+  <canvas class="air" data-air aria-hidden="true"></canvas>
   <div class="rose-box" data-rose-box>
-    <div class="glow" aria-hidden="true"></div>
-    <div class="float">
-      <Image src={rose} alt="" widths={[600, 900, 1200, 1600]} sizes="(max-width: 640px) 82vw, min(52vh, 600px)" quality={92} format="webp"
-        loading="eager" fetchpriority="high" class="rose-img" />
-    </div>
+    <div class="glow" data-glow aria-hidden="true"></div>
+    <!-- the bud shows instantly; the canvas takes over to play the bloom. Reduced motion: the open rose, still. -->
+    <picture class="rose-still" data-still>
+      <source media="(prefers-reduced-motion: reduce) and (max-width: 640px)" srcset={`/rose/md/${bloom[bloom.length - 1]}.webp`} />
+      <source media="(prefers-reduced-motion: reduce)" srcset={`/rose/lg/${bloom[bloom.length - 1]}.webp`} />
+      <source media="(max-width: 640px)" srcset={`/rose/md/${bloom[0]}.webp`} />
+      <img src={`/rose/lg/${bloom[0]}.webp`} alt="A red rose blooming" width="900" height="900" fetchpriority="high" decoding="async" />
+    </picture>
+    <canvas class="rose-canvas" data-rose aria-hidden="true"></canvas>
     <svg class="zones" viewBox="0 0 400 400">
       {zones.map((z, i) => (
         <a href={`/our-work/${z.slug}`} aria-label={`Open the ${z.name} album`} data-zone={i} data-slug={z.slug}>
@@ -45,14 +56,19 @@ const zones = collections.map((c, i) => {
 
 <style>
   .rose-menu { display: flex; flex-direction: column; align-items: center; }
-  .fall { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
-  .rose-box { position: relative; width: min(52vh, 82vw, 600px); aspect-ratio: 1; z-index: 1; }
-  /* kept pin-sharp: no colour filters, no rotation; it floats and its glow breathes */
-  .float { position: absolute; inset: 0; animation: float 6s ease-in-out infinite; }
-  .rose-box :global(.rose-img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 34px 40px rgb(90 10 25 / .28)); }
-  @keyframes float { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -8px, 0); } }
-  .glow { position: absolute; inset: 4%; border-radius: 50%; background: radial-gradient(circle, rgb(255 120 140 / .5), rgb(255 190 170 / .16) 45%, transparent 68%); filter: blur(34px); animation: glow 6s ease-in-out infinite; }
-  @keyframes glow { 0%, 100% { transform: scale(.94); opacity: .75; } 50% { transform: scale(1.14); opacity: 1; } }
+  .air { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+  .rose-box { position: relative; width: min(52vh, 84vw, 600px); aspect-ratio: 1; z-index: 1; }
+  @media (min-width: 1600px) { .rose-box { width: min(56vh, 680px); } }
+  .rose-still, .rose-still img, .rose-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .rose-still img { object-fit: contain; }
+  .rose-still img, .rose-canvas { filter: drop-shadow(0 30px 36px rgb(90 10 25 / .26)); }
+  .rose-canvas { opacity: 0; }
+  .rose-box.playing .rose-canvas { opacity: 1; }
+  .rose-box.playing .rose-still { visibility: hidden; }
+  .glow { position: absolute; inset: 4%; border-radius: 50%; background: radial-gradient(circle, rgb(255 120 140 / .5), rgb(255 190 170 / .16) 45%, transparent 68%);
+    filter: blur(34px); opacity: .35; transform: scale(.6); transition: opacity 2s ease, transform 2.6s cubic-bezier(.2,.8,.2,1); }
+  .glow.on { opacity: 1; transform: scale(1); animation: glow 6s 2.6s ease-in-out infinite; }
+  @keyframes glow { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.12); opacity: .8; } }
   .zones { position: absolute; inset: 0; width: 100%; height: 100%; }
   .zones path { fill: transparent; cursor: pointer; transition: fill .4s; }
   .zones a.lit path { fill: rgb(255 220 226 / .22); }
@@ -70,7 +86,7 @@ const zones = collections.map((c, i) => {
   .album-buttons a.lit { background: var(--color-charcoal); color: var(--color-pearl); }
   .storm { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 60; }
   @media (max-width: 900px) { .tag { display: none; } }
-  @media (prefers-reduced-motion: reduce) { .float, .glow { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .glow { opacity: 1; transform: none; transition: none; animation: none; } }
 </style>
 
 <script>
@@ -79,6 +95,7 @@ const zones = collections.map((c, i) => {
   const menu = document.querySelector<HTMLElement>('[data-rose-menu]');
   if (menu) {
     const box = menu.querySelector<HTMLElement>('[data-rose-box]')!;
+    const glow = menu.querySelector<HTMLElement>('[data-glow]')!;
     const all = [...menu.querySelectorAll<HTMLElement>('[data-zone]')];
     const light = (i: number | null) => all.forEach((el) => el.classList.toggle('lit', i !== null && el.dataset.zone === String(i)));
     all.forEach((el) => {
@@ -88,55 +105,96 @@ const zones = collections.map((c, i) => {
       el.addEventListener('pointerleave', () => light(null));
       el.addEventListener('blur', () => light(null));
     });
-    // show the rose is a menu: each album glows in turn
-    if (!reducedMotion()) [0, 1, 2].forEach((i, k) => setTimeout(() => light(i), 1000 + k * 750));
-    setTimeout(() => light(null), 1000 + 3 * 750);
+    const tour = (delay: number) => { [0, 1, 2].forEach((i, k) => setTimeout(() => light(i), delay + k * 750)); setTimeout(() => light(null), delay + 3 * 750); };
+    const reduce = reducedMotion();
+    const lite = lightMode();
 
-    // petals falling beneath the rose (half resolution, 30 updates a second)
-    const fall = menu.querySelector<HTMLCanvasElement>('[data-fall]')!;
-    const fctx = fall.getContext('2d')!;
-    const S = 0.5, petals: Petal[] = [];
-    const section = (fall.closest("section") as HTMLElement) || fall.parentElement!;
-    let W = 0, H = 0, running = true, acc = 0, last = 0;
-    const lite = lightMode(), slow = lite ? 0.6 : 1;   // phones: a gentler, slower fall
-    const size = () => { W = section.clientWidth; H = section.clientHeight; fall.width = W * S; fall.height = H * S; };
-    const roseAt = () => { const f = fall.getBoundingClientRect(), b = box.getBoundingClientRect(); return { x: b.left - f.left + b.width / 2, y: b.top - f.top + b.height * 0.66, r: b.width / 2 }; };
-    const spawn = (burst = false) => {
-      const R = roseAt();
-      petals.push({ x: R.x + (Math.random() * 2 - 1) * R.r * (burst ? 0.7 : 0.45), y: R.y + Math.random() * R.r * 0.12,
-        vx: (Math.random() - 0.5) * (burst ? 1.4 : 0.5), vy: 0.35 + Math.random() * (burst ? 1 : 0.5), rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.05,
-        flip: Math.random() * 6.28, vf: 0.03 + Math.random() * 0.04, s: 9 + Math.random() * 10, sway: Math.random() * 6.28, pal: Math.floor(Math.random() * 4), life: 0 });
-    };
-    const tick = (t: number) => {
-      if (!running) return;
-      if (t - last >= 30) {                                   // ~33 updates a second on any screen
-        const dt = Math.min(80, t - (last || t)); last = t; acc += dt;
-        if (acc > (lite ? 260 : 150) && petals.length < (lite ? 45 : 95)) { acc = 0; spawn(); }
-        const R = roseAt();
-        fctx.clearRect(0, 0, fall.width, fall.height);
-        for (let i = petals.length - 1; i >= 0; i--) {
-          const p = petals[i];
-          p.life++; p.sway += 0.05;
-          p.x += (p.vx! + Math.sin(p.sway) * 0.45) * 2 * slow; p.y += p.vy! * 2 * slow; p.vy = Math.min(p.vy! + 0.006, lite ? 1.1 : 1.5);
-          p.rot += p.vr! * 2; p.flip += p.vf! * 2;
-          const fade = Math.min(1, p.life / 10) * Math.min(1, Math.max(0, (H - p.y) / (H * 0.1)));   // fade only near the section's bottom edge
-          drawPetal(fctx, p, fade, S);
-          if (p.y > H) petals.splice(i, 1);
-        }
+    // ------------------------------------------------ petals lifting off and floating outward on a breeze
+    const air = menu.querySelector<HTMLCanvasElement>('[data-air]')!;
+    const actx = air.getContext('2d')!;
+    const section = (air.closest('section') as HTMLElement) || air.parentElement!;
+    const S = lite ? 1 : 0.75;                                     // canvas resolution scale
+    const petals: Petal[] = [];
+    let bloomProgress = 0, W = 0, H = 0;
+    const size = () => { W = section.clientWidth; H = section.clientHeight; air.width = W * S * Math.min(DPR, 1.5); air.height = H * S * Math.min(DPR, 1.5); };
+    const RS = () => S * Math.min(DPR, 1.5);
+    const scaleF = () => Math.min(1.35, Math.max(0.38, innerWidth / 1300));
+    const countF = () => Math.min(1.4, Math.max(0.8, (innerWidth * innerHeight) / (1400 * 900)));
+    const release = (n: number, burst: boolean) => {
+      const a0 = air.getBoundingClientRect(), b = box.getBoundingClientRect();
+      const cx = b.left - a0.left + b.width / 2, cy = b.top - a0.top + b.height * 0.5, R = b.width * 0.36 * Math.max(0.35, bloomProgress);
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const speed = ((burst ? 1.4 : 0.7) + Math.random() * (burst ? 2.6 : 1.0)) * (0.65 + 0.45 * scaleF());
+        petals.push({ x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R * 0.8, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed * 0.6 - (0.5 + Math.random() * 0.7),
+          rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.05, flip: Math.random() * 6.28, vf: 0.02 + Math.random() * 0.035,
+          s: (6 + Math.random() * 11) * (0.75 + 0.25 * Math.min(1, scaleF())), pal: Math.floor(Math.random() * 3), life: 0, max: 650 + Math.random() * 500, seed: Math.random() * 100 });
       }
-      requestAnimationFrame(tick);
     };
-    if (!reducedMotion()) {
-      size(); addEventListener('resize', size);
-      setTimeout(() => { size(); for (let i = 0; i < 28; i++) setTimeout(() => spawn(true), i * 40); }, 700);
-      requestAnimationFrame(tick);
-      document.addEventListener('visibilitychange', () => { running = !document.hidden; last = 0; if (running) requestAnimationFrame(tick); });
+    let last = 0, emitAcc = 0, running = true;
+    const t0 = performance.now();
+    const airTick = (t: number) => {
+      if (!running) return;
+      requestAnimationFrame(airTick);
+      if (t - last < 30) return;                                   // ~33 updates a second on any screen
+      const dt = Math.min(80, t - (last || t)); last = t; emitAcc += dt;
+      if (bloomProgress >= 1 && emitAcc > 240) { emitAcc = 0; release(Math.max(1, Math.round(2 * countF())), false); }
+      const rs = RS();
+      actx.clearRect(0, 0, air.width, air.height);
+      const time = (t - t0) / 1000;
+      for (let i = petals.length - 1; i >= 0; i--) {
+        const p = petals[i]; p.life += dt / 16.7;
+        const breeze = Math.sin(time * 0.6 + p.seed) * 0.35 + 0.25;  // a slow sideways current
+        const swirl = Math.sin(p.y * 0.012 + time + p.seed) * 0.25;
+        p.vx = p.vx! * 0.992 + (breeze + swirl) * 0.04;
+        p.vy = p.vy! * 0.992 - 0.005 + Math.cos(p.x * 0.01 + time * 0.8 + p.seed) * 0.012;   // carried slightly upward
+        p.x += p.vx * 2; p.y += p.vy * 2; p.rot += p.vr! * 2; p.flip += p.vf! * 2;
+        const k = p.life / p.max, alpha = Math.min(1, p.life / 25) * (k > 0.7 ? (1 - k) / 0.3 : 1);
+        drawPetal(actx, p, Math.max(0, alpha), rs);
+        if (k >= 1 || p.y < -60 || p.x < -80 || p.x > W + 80) petals.splice(i, 1);
+      }
+    };
+
+    // ------------------------------------------------ the bloom on arrival, then breathing forever
+    const cfg = JSON.parse(menu.dataset.frames!) as { bloom: string[]; loop: string[]; fps: number };
+    const need = box.clientWidth * Math.min(DPR, 2);                 // pixels the rose needs on this screen
+    const set = need > 760 ? 'lg' : need > 560 ? 'md' : 'sm';         // phones: 720px frames, crisp but light
+    const load = (name: string) => new Promise<HTMLImageElement | null>((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = `/rose/${set}/${name}.webp`; });
+    const cv = menu.querySelector<HTMLCanvasElement>('[data-rose]')!, ctx = cv.getContext('2d')!;
+    const fitRose = () => { cv.width = box.clientWidth * Math.min(DPR, 2); cv.height = box.clientHeight * Math.min(DPR, 2); };
+    const draw = (im: HTMLImageElement | null) => { if (!im) return; ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(im, 0, 0, cv.width, cv.height); };
+
+    async function bloom() {
+      fitRose(); size();
+      const frames = await Promise.all(cfg.bloom.map(load));
+      if (!frames[0]) { glow.classList.add('on'); tour(400); return; }   // frames missing: keep the still bud/rose
+      const loopP = Promise.all(cfg.loop.map(load));
+      draw(frames[0]); box.classList.add('playing');
+      glow.classList.add('on');
+      await new Promise<void>((res) => {
+        let i = 0;
+        const timer = setInterval(() => {
+          draw(frames[i]); bloomProgress = i / (frames.length - 1);
+          if (i > frames.length * 0.3) release(Math.round((i > frames.length * 0.75 ? 9 : 5) * countF()), true);   // petals lift off as it opens
+          if (++i >= frames.length) { clearInterval(timer); release(Math.round(45 * countF()), true); res(); }    // and burst out once open
+        }, 1000 / cfg.fps);
+      });
+      tour(500);                                                  // then show the rose is a menu
+      const lp = await loopP; let j = 0;
+      setInterval(() => { if (!document.hidden) { draw(lp[j]); j = (j + 1) % lp.length; } }, 1000 / cfg.fps);
     }
 
-    // tapping an album: petals burst from the tap and flood the screen, then the album page takes over
+    if (reduce) { glow.classList.add('on'); tour(800); }
+    else {
+      addEventListener('resize', () => { size(); fitRose(); });
+      requestAnimationFrame(airTick);
+      document.addEventListener('visibilitychange', () => { running = !document.hidden; last = 0; if (running) requestAnimationFrame(airTick); });
+      bloom();
+    }
+
+    // ------------------------------------------------ tapping an album: a petal storm, then the album page
     const storm = document.querySelector<HTMLCanvasElement>('[data-storm]')!;
     const sctx = storm.getContext('2d')!;
-    // start fetching the album page the moment a finger or mouse reaches a petal
     const prefetched = new Set<string>();
     const hrefOf = (a: Element) => a.getAttribute('href') || '/';
     const prefetch = (href: string) => { if (prefetched.has(href)) return; prefetched.add(href);
@@ -144,7 +202,7 @@ const zones = collections.map((c, i) => {
     menu.querySelectorAll<Element>('a[data-slug]').forEach((a) => ['pointerenter', 'pointerdown', 'focus'].forEach((ev) => a.addEventListener(ev, () => prefetch(hrefOf(a)), { passive: true })));
     menu.querySelectorAll<Element>('a[data-slug]').forEach((a) => a.addEventListener('click', async (ev) => {
       const e = ev as MouseEvent;
-      if (reducedMotion() || e.metaKey || e.ctrlKey) return;
+      if (reduce || e.metaKey || e.ctrlKey) return;
       e.preventDefault();
       const r = a.getBoundingClientRect();
       const ox = e.clientX || r.left + r.width / 2, oy = e.clientY || r.top + r.height / 2;
