@@ -29,7 +29,9 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   try {
     res.headers.set('cache-control', 'no-store');
     res.headers.set('x-robots-tag', 'noindex, nofollow');
-    res.headers.set('referrer-policy', 'no-referrer');
+    // same-origin, not no-referrer: no-referrer also makes browsers send "Origin: null" on our own forms, and Astro's
+    // cross-site check then refuses them (403) in browsers that don't send Sec-Fetch-Site (iOS before 16.4, some in-app browsers)
+    res.headers.set('referrer-policy', 'same-origin');
     res.headers.set('x-frame-options', 'DENY');
   } catch { /* immutable redirect headers: nothing private in them */ }
   return res;
