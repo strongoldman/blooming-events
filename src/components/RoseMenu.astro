@@ -186,36 +186,52 @@ const frames = JSON.stringify({ bloom, loop, fps: 24 / STEP });
 
     // ------------------------------------------------ the bloom on arrival, then breathing forever
     const cfg = JSON.parse(menu.dataset.frames!) as { bloom: string[]; loop: string[]; fps: number };
-    const need = box.clientWidth * Math.min(DPR, 2);                 // pixels the rose needs on this screen
-    const set = need > 760 ? 'lg' : need > 560 ? 'md' : 'sm';         // phones: 720px frames, crisp but light
+    // Sharpness: draw at the screen's real pixel density (up to 3x on phones) from the 720px or 1100px set.
+    const PX = Math.min(typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, 3);
+    // Slow connection or data saver: the 720px set (still sharp, about half the weight).
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    const slowNet = !!conn && (conn.saveData === true || /(^|-)2g|3g/.test(conn.effectiveType ?? ''));
+    const set = !slowNet && box.clientWidth * PX > 760 ? 'lg' : 'md';
     // decode() unpacks each picture in the background, so drawing it later costs almost nothing
     // (drawing a picture that is not unpacked yet blocks taps and scrolling on cheap phones).
-    const load = (name: string) => new Promise<HTMLImageElement | null>((res) => { const im = new Image(); im.src = `/rose/${set}/${name}.webp`; im.decode().then(() => res(im), () => res(null)); });
+    const load = (name: string, urgent = false) => new Promise<HTMLImageElement | null>((res) => {
+      const im = new Image(); if (urgent) im.fetchPriority = 'high'; im.src = `/rose/${set}/${name}.webp`; im.decode().then(() => res(im), () => res(null));
+    });
     const cv = menu.querySelector<HTMLCanvasElement>('[data-rose]')!, ctx = cv.getContext('2d')!;
-    const fitRose = () => { cv.width = box.clientWidth * Math.min(DPR, 2); cv.height = box.clientHeight * Math.min(DPR, 2); };
+    const fitRose = () => { cv.width = Math.round(box.clientWidth * PX); cv.height = Math.round(box.clientHeight * PX); };
     const draw = (im: HTMLImageElement | null) => { if (!im) return; ctx.clearRect(0, 0, cv.width, cv.height); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, 0, 0, cv.width, cv.height); };
 
     async function bloom() {
       fitRose(); size();
-      const frames = await Promise.all(cfg.bloom.map(load));
-      if (!frames[0]) { glow.classList.add('on'); tour(400); return; }   // frames missing: keep the still bud/rose
-      const loopP = Promise.all(cfg.loop.map(load));
-      draw(frames[0]); box.classList.add('playing');
+      // Frames stream in: the bloom starts once the first few have arrived instead of waiting for all of
+      // them, and on a slow connection it simply holds a frame until the next one is ready.
+      const ready: (HTMLImageElement | null | undefined)[] = cfg.bloom.map(() => undefined);
+      const got = cfg.bloom.map((n, i) => load(n, i < 8).then((im) => { ready[i] = im; return im; }));
+      const head = Math.min(6, got.length), t0 = performance.now();
+      await Promise.all(got.slice(0, head));
+      // From how fast the first frames came, estimate the rest; if they would arrive later than the bloom
+      // needs them, wait that long first (at most 4 s) so it opens in one smooth go instead of stuttering.
+      const perFrame = (performance.now() - t0) / head, playMs = (got.length * 1000) / cfg.fps;
+      const lagMs = Math.min(4000, (got.length - head) * perFrame - playMs);
+      if (lagMs > 0) await Promise.race([Promise.all(got), new Promise((r) => setTimeout(r, lagMs))]);
+      if (!ready[0]) { glow.classList.add('on'); tour(400); return; }   // frames missing: keep the still bud/rose
+      draw(ready[0]); box.classList.add('playing');
       glow.classList.add('on');
       await new Promise<void>((res) => {
-        let i = 0;
+        let i = 1;
         const timer = setInterval(() => {
-          draw(frames[i]); bloomProgress = i / (frames.length - 1);
-          if (i > frames.length * 0.3) release(Math.round((i > frames.length * 0.75 ? 9 : 5) * countF()), true);   // petals lift off as it opens
-          if (++i >= frames.length) { clearInterval(timer); release(Math.round(45 * countF()), true); res(); }    // and burst out once open
+          if (ready[i] === undefined) return;                     // not here yet: hold this frame
+          draw(ready[i]); bloomProgress = i / (got.length - 1);
+          if (i > got.length * 0.3) release(Math.round((i > got.length * 0.75 ? 9 : 5) * countF()), true);   // petals lift off as it opens
+          if (++i >= got.length) { clearInterval(timer); release(Math.round(45 * countF()), true); res(); }    // and burst out once open
         }, 1000 / cfg.fps);
       });
       tour(500);                                                  // then show the rose is a menu
-      const lp = await loopP; let j = 0;
+      const lp = await Promise.all(cfg.loop.map((n) => load(n))); // the breathing loop loads after the bloom
+      let j = 0;
       setInterval(() => {
-        if (!inView || document.hidden) return;
+        if (!inView || document.hidden || !lp[j]) { j = (j + 1) % lp.length; return; }
         draw(lp[j]); j = (j + 1) % lp.length;
-        lp[j]?.decode().catch(() => {});                          // unpack the next frame in the background
       }, 1000 / cfg.fps);
     }
 
@@ -227,10 +243,9 @@ const frames = JSON.stringify({ bloom, loop, fps: 24 / STEP });
       new IntersectionObserver(([en]) => { inView = en.isIntersecting; wake(); }).observe(section);
       document.addEventListener('visibilitychange', wake);
       wake();
-      // The bud picture is already on screen; the bloom starts once the page has finished loading
-      // and the phone is free, so buttons and scrolling respond straight away.
-      const start = () => ('requestIdleCallback' in window ? requestIdleCallback(() => bloom(), { timeout: 800 }) : setTimeout(bloom, 200));
-      if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });
+      // The bud picture is already on screen; the bloom starts as soon as the phone is briefly free
+      // (not after every photo further down the page has loaded), so it begins within a moment.
+      if ('requestIdleCallback' in window) requestIdleCallback(() => bloom(), { timeout: 300 }); else setTimeout(bloom, 100);
     }
 
     // ------------------------------------------------ tapping an album: a petal storm, then the album page

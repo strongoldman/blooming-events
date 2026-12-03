@@ -66,8 +66,9 @@ test('each page has its description, link-preview picture and the right indexing
   }
 });
 
-test('the team can get in: the footer has a small Staff link to the sign-in page', async ({ page }) => {
-  // /admin is the admin's own team page (a server page, guarded in src/middleware.ts), so it is not redirected
+test('the team can get in: the footer has small Staff and Admin links', async ({ page }) => {
+  // /admin is the admin's own page (a server page, guarded in src/middleware.ts: sign in first, admins only)
   await page.goto('/');
   await expect(page.locator('footer a', { hasText: 'Staff' })).toHaveAttribute('href', '/staff/login');
+  await expect(page.locator('footer a', { hasText: 'Admin' })).toHaveAttribute('href', '/admin');
 });

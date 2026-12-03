@@ -35,7 +35,7 @@ test('every link on the site leads somewhere real', async ({ page, request }) =>
     hrefs.forEach((h) => seen.add(h));
   }
   for (const href of seen) {
-    if (href.startsWith('/staff')) continue;   // staff pages run on the server (Vercel or npm run dev), not in this static build
+    if (href.startsWith('/staff') || href.startsWith('/admin')) continue;   // staff/admin pages run on the server (Vercel or npm run dev), not in this static build
     const res = await request.get(href);
     expect(res.status(), `${href} is broken`).toBe(200);
   }
