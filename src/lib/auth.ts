@@ -56,8 +56,4 @@ export function getAuth() {
 export type Auth = NonNullable<ReturnType<typeof create>>;
 export type Session = Auth['$Infer']['Session'];
 
-/** Only a path on this site ("/staff/..."), never a full or protocol-relative URL, so sign-in can't bounce people elsewhere. */
-export function safeNext(next: string | null | undefined, fallback = '/staff') {
-  if (!next || !/^\/(?![/\\])/.test(next) || /[\r\n\t]/.test(next)) return fallback;
-  return next;
-}
+export { safeNext } from './safe-next';

@@ -151,6 +151,7 @@ const frames = JSON.stringify({ bloom, loop, fps: 24 / STEP });
     };
     // The breeze only runs while the hero is on screen and the tab is visible.
     let last = 0, emitAcc = 0, running = false, inView = true;
+    const frameGap = lite ? 32 : 16;                                   // phones: 30 drawings a second (still smooth for drifting petals)
     const wake = () => {
       const should = inView && !document.hidden;
       if (should && !running) { running = true; last = 0; requestAnimationFrame(airTick); }
@@ -159,7 +160,8 @@ const frames = JSON.stringify({ bloom, loop, fps: 24 / STEP });
     const airTick = (t: number) => {
       if (!running) return;
       requestAnimationFrame(airTick);
-      if (t - last < 16) return;
+      if (t - last < frameGap) return;
+      if (!petals.length && bloomProgress < 1) { last = t; return; }   // nothing in the air yet: skip the drawing
       const dt = Math.min(50, t - (last || t)); last = t; emitAcc += dt;
       const ds = dt / 1000;                                            // seconds since the last update
       if (bloomProgress >= 1 && emitAcc > 240) { emitAcc = 0; release(Math.max(1, Math.round(2 * countF())), false); }
@@ -186,7 +188,9 @@ const frames = JSON.stringify({ bloom, loop, fps: 24 / STEP });
     const cfg = JSON.parse(menu.dataset.frames!) as { bloom: string[]; loop: string[]; fps: number };
     const need = box.clientWidth * Math.min(DPR, 2);                 // pixels the rose needs on this screen
     const set = need > 760 ? 'lg' : need > 560 ? 'md' : 'sm';         // phones: 720px frames, crisp but light
-    const load = (name: string) => new Promise<HTMLImageElement | null>((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = `/rose/${set}/${name}.webp`; });
+    // decode() unpacks each picture in the background, so drawing it later costs almost nothing
+    // (drawing a picture that is not unpacked yet blocks taps and scrolling on cheap phones).
+    const load = (name: string) => new Promise<HTMLImageElement | null>((res) => { const im = new Image(); im.src = `/rose/${set}/${name}.webp`; im.decode().then(() => res(im), () => res(null)); });
     const cv = menu.querySelector<HTMLCanvasElement>('[data-rose]')!, ctx = cv.getContext('2d')!;
     const fitRose = () => { cv.width = box.clientWidth * Math.min(DPR, 2); cv.height = box.clientHeight * Math.min(DPR, 2); };
     const draw = (im: HTMLImageElement | null) => { if (!im) return; ctx.clearRect(0, 0, cv.width, cv.height); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, 0, 0, cv.width, cv.height); };
@@ -208,7 +212,11 @@ const frames = JSON.stringify({ bloom, loop, fps: 24 / STEP });
       });
       tour(500);                                                  // then show the rose is a menu
       const lp = await loopP; let j = 0;
-      setInterval(() => { if (inView && !document.hidden) { draw(lp[j]); j = (j + 1) % lp.length; } }, 1000 / cfg.fps);
+      setInterval(() => {
+        if (!inView || document.hidden) return;
+        draw(lp[j]); j = (j + 1) % lp.length;
+        lp[j]?.decode().catch(() => {});                          // unpack the next frame in the background
+      }, 1000 / cfg.fps);
     }
 
     if (reduce) { glow.classList.add('on'); tour(800); }
@@ -219,7 +227,10 @@ const frames = JSON.stringify({ bloom, loop, fps: 24 / STEP });
       new IntersectionObserver(([en]) => { inView = en.isIntersecting; wake(); }).observe(section);
       document.addEventListener('visibilitychange', wake);
       wake();
-      bloom();
+      // The bud picture is already on screen; the bloom starts once the page has finished loading
+      // and the phone is free, so buttons and scrolling respond straight away.
+      const start = () => ('requestIdleCallback' in window ? requestIdleCallback(() => bloom(), { timeout: 800 }) : setTimeout(bloom, 200));
+      if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });
     }
 
     // ------------------------------------------------ tapping an album: a petal storm, then the album page

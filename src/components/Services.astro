@@ -38,7 +38,7 @@ const stemPath = 'M15 400 C 5 300, 25 200, 15 100 S 15 20, 15 10';
       <div class="ctrl">
         <div class="dots" data-dots role="group" aria-label="Choose a service">
           {services.map((s, i) => (
-            <button class={`dot${i === 0 ? ' on' : ''}`} type="button" data-i={i} aria-label={s.name} aria-pressed={i === 0 ? 'true' : 'false'}>{s.n}<span></span></button>
+            <button class={`dot${i === 0 ? ' on' : ''}`} type="button" data-i={i} aria-label={`${s.n} ${s.name}`} aria-pressed={i === 0 ? 'true' : 'false'}>{s.n}<span></span></button>
           ))}
         </div>
         <button class="pause" type="button" data-pause aria-label="Pause"></button>

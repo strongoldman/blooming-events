@@ -17,7 +17,7 @@ const TZ = 'Africa/Lagos';
 /** "2 Dec 2026, 4:05 pm" in Nigerian time. */
 export const fmtDateTime = (d: Date | string) =>
   new Intl.DateTimeFormat('en-GB', { timeZone: TZ, day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(d));
-/** "Sat 20 Jun 2027" for an event day stored as YYYY-MM-DD (no timezone shift). */
+/** "Sun, 20 Jun 2027" for an event day stored as YYYY-MM-DD (no timezone shift). */
 export const fmtDay = (ymd: string) =>
   new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(ymd + 'T00:00:00Z'));
 /** Whole days from today (Nigeria) to an event day; negative when it has passed. */

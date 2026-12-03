@@ -11,3 +11,7 @@ design/media-source/
 *.mov
 design/blender/renders/
 design/preview/frames/
+
+# test output
+tests/report/
+tests/results/

@@ -4,14 +4,32 @@
     {
       "name": "blooming-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 4321
     },
     {
       "name": "design-preview",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "4400", "--bind", "127.0.0.1"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4400",
+        "--bind",
+        "127.0.0.1"
+      ],
       "port": 4400
+    },
+    {
+      "name": "built-site",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "scripts/serve-build.mjs",
+        "4500"
+      ],
+      "port": 4500
     }
   ]
 }

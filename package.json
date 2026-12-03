@@ -8,7 +8,11 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "create-admin": "node scripts/create-admin.mjs"
+    "create-admin": "node scripts/create-admin.mjs",
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "vitest run",
+    "test:e2e": "npm run build && playwright test",
+    "serve-build": "node scripts/serve-build.mjs"
   },
   "dependencies": {
     "@astrojs/vercel": "^12.0.0",
@@ -24,7 +28,10 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
     "drizzle-kit": "^0.31.11",
-    "potrace": "^2.1.8"
+    "potrace": "^2.1.8",
+    "vitest": "^5.1.2"
   }
 }

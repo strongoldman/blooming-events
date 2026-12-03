@@ -7,6 +7,10 @@ import PlanDialog from '../components/PlanDialog.astro';
 import { site } from '../data/site';
 import { socials } from '../lib/socials';
 import ShareTags from '../components/ShareTags.astro';
+// The headline and body fonts are fetched first, so text does not jump when they arrive (layout shift).
+import serif400 from '@fontsource/cormorant/files/cormorant-latin-400-normal.woff2?url';
+import serifItalic from '@fontsource/cormorant/files/cormorant-latin-400-italic.woff2?url';
+import sans400 from '@fontsource/jost/files/jost-latin-400-normal.woff2?url';
 
 interface Props { title: string; description: string; /** true for pages search engines should skip (the 404 page) */ noindex?: boolean }
 const { title, description, noindex = false } = Astro.props;
@@ -36,6 +40,7 @@ const ld = {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
+    {[serif400, serifItalic, sans400].map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
     <meta name="description" content={description} />
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
     <meta name="theme-color" content="#26272C" />

@@ -20,6 +20,30 @@ export default defineConfig({
   site,
   adapter: vercel(),
   vite: { plugins: [tailwindcss()] },
+  markdown: { syntaxHighlight: false },   // no code blocks on the site; Shiki's inline styles would clash with the CSP below
+  // Content Security Policy: Astro adds a fingerprint (hash) of every script and style it builds to each page,
+  // so only the site's own code can run, even if someone slips text into a page. Inline style="" attributes
+  // (positions of the rose labels and similar) are allowed; they cannot run code. Rules that only work as a
+  // response header (frame-ancestors) are in vercel.json. Not applied by `npm run dev`; check with a build.
+  security: {
+    csp: {
+      algorithm: 'SHA-256',
+      directives: [
+        "default-src 'self'",
+        "img-src 'self' data: blob:",
+        "font-src 'self'",
+        "media-src 'self'",
+        "connect-src 'self'",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "frame-src 'none'",
+        'upgrade-insecure-requests',
+      ],
+      scriptDirective: { resources: ["'self'"] },
+      styleDirective: { resources: ["'self'", { resource: "'unsafe-inline'", kind: 'attribute' }] },
+    },
+  },
   env: {
     // Read only on the server, never sent to the browser. Values live in .env (local) and Vercel env vars.
     schema: {

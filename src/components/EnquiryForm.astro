@@ -4,8 +4,7 @@
 // A real member of the team replies. If the server can't be reached, the visitor is offered
 // WhatsApp with their details already filled in, and nothing they typed is lost.
 import { site } from '../data/site';
-import { CALL_TIMES } from '../data/enquiry';
-const EVENT_TYPES = ['Wedding', 'Birthday', 'Tribute or memorial', 'Other event'];
+import { CALL_TIMES, EVENT_TYPES } from '../data/enquiry';
 interface Props { type?: string }
 const { type = EVENT_TYPES[0] } = Astro.props;
 const wa = site.phones[0].tel.replace(/\D/g, '');
@@ -31,7 +30,7 @@ const link = 'underline decoration-champagne underline-offset-4';
     </div>
     <div class="sm:col-span-2" role="alert">
       <p class="text-[.92rem] text-garnet empty:hidden" data-error></p>
-      <a class={`mt-2 inline-block text-[.92rem] ${link}`} data-wa-fallback hidden target="_blank" rel="noopener">Send it on WhatsApp instead</a>
+      <a class={`mt-2 inline-block text-[.92rem] ${link}`} href={site.whatsapp} data-wa-fallback hidden target="_blank" rel="noopener">Send it on WhatsApp instead</a>
     </div>
     <div class="flex flex-wrap items-center gap-4 sm:col-span-2">
       <button class="btn-primary" type="submit" data-submit>Send my request</button>
@@ -42,7 +41,7 @@ const link = 'underline decoration-champagne underline-offset-4';
   <div class="sent sm:col-span-2" data-sent hidden tabindex="-1">
     <p class="font-serif text-[1.7rem] leading-tight">Thank you<span data-sent-name></span>.</p>
     <p class="mt-2 text-muted">Your request is with our team<span data-sent-ref></span>. A member of our team will call or message you personally.<span data-sent-copy></span></p>
-    <p class="mt-3 text-[.92rem] text-muted">Want to talk sooner? <a class={link} data-sent-wa target="_blank" rel="noopener">Message us on WhatsApp</a>{' '}or
+    <p class="mt-3 text-[.92rem] text-muted">Want to talk sooner? <a class={link} href={site.whatsapp} data-sent-wa target="_blank" rel="noopener">Message us on WhatsApp</a>{' '}or
       call during the day on <a class={link} href={`tel:${site.phones[0].tel}`}>{site.phones[0].display}</a>.</p>
   </div>
 </form>
