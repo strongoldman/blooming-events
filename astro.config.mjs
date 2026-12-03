@@ -19,8 +19,6 @@ const site = (env.SITE_URL
 export default defineConfig({
   site,
   adapter: vercel(),
-  // Easy-to-remember way in for the team: /admin goes to the staff area (which asks them to sign in).
-  redirects: { '/admin': '/staff' },
   vite: { plugins: [tailwindcss()] },
   markdown: { syntaxHighlight: false },   // no code blocks on the site; Shiki's inline styles would clash with the CSP below
   // Content Security Policy: Astro adds a fingerprint (hash) of every script and style it builds to each page,
