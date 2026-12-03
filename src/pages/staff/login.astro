@@ -8,7 +8,9 @@ export const prerender = false;
 const next = safeNext(Astro.url.searchParams.get('next'));
 if (Astro.locals.user) return Astro.redirect(next, 303);
 const ready = !!getAuth();
-const msg = Astro.url.searchParams.has('out') ? 'You are signed out.' : Astro.url.searchParams.has('joined') ? 'Your password is set. Sign in to start.' : '';
+const q = Astro.url.searchParams;
+const msg = q.has('out') ? 'You are signed out.' : q.has('joined') ? 'Your password is set. Sign in to start.'
+  : q.has('reset') ? 'Your new password is saved. Sign in with it.' : '';
 ---
 <Staff title="Sign in" bare>
   <div>
@@ -30,7 +32,7 @@ const msg = Astro.url.searchParams.has('out') ? 'You are signed out.' : Astro.ur
       </div>
       <p class="note-warn hidden" data-error role="alert"></p>
       <button class="btn-dark w-full" type="submit" disabled={!ready}>Sign in</button>
-      <p class="text-[.85rem] text-muted">Forgot your password? Ask the admin to send you a new invite link.</p>
+      <p class="text-[.9rem]"><a class="tap underline decoration-champagne underline-offset-4" href="/staff/forgot-password">Forgot your password?</a></p>
     </form>
   </div>
 </Staff>

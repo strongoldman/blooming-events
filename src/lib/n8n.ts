@@ -22,7 +22,7 @@ function payload(e: Enquiry, teamEmails: string[]) {
 }
 
 /** Team members' sign-in emails (at most 25, as a safety cap). An empty list still alerts the business Gmail. */
-async function teamEmails() {
+export async function teamEmails() {
   const d = db(); if (!d) return [];
   try {
     const rows = await d.select({ email: schema.users.email }).from(schema.users).limit(25);
@@ -76,4 +76,27 @@ export async function retryUnsentAlerts(limit = 5) {
   let sent = 0;
   for (const e of pending) if ((await sendAlert(e)).ok) sent++;
   return sent;
+}
+
+type HookName = 'N8N_RESET_WEBHOOK_URL' | 'N8N_SUMMARY_WEBHOOK_URL';
+export interface HookResult { ok: boolean; sent: boolean; error: string | null }
+
+/** Calls one of the other n8n automations (password reset email, morning summary) with the shared secret.
+ *  ok = n8n accepted it; sent = n8n says Gmail sent the email. Never throws. */
+export async function callN8n(hook: HookName, body: unknown, timeoutMs = 8000): Promise<HookResult> {
+  const url = getSecret(hook), secret = getSecret('N8N_SHARED_SECRET');
+  if (!url || !secret) return { ok: false, sent: false, error: `${hook} or N8N_SHARED_SECRET is not set` };
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-blooming-secret': secret },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!res.ok) return { ok: false, sent: false, error: `n8n answered ${res.status}` };
+    const data = (await res.json().catch(() => null)) as { sent?: boolean } | null;
+    return { ok: true, sent: data?.sent === true, error: null };
+  } catch (err) {
+    return { ok: false, sent: false, error: err instanceof Error ? err.message : String(err) };
+  }
 }

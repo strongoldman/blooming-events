@@ -4,7 +4,7 @@ import { defineMiddleware } from 'astro:middleware';
 import { getAuth } from './lib/auth';
 
 /** Pages inside /staff that people reach before they are signed in. */
-const OPEN = new Set(['/staff/login', '/staff/join']);
+const OPEN = new Set(['/staff/login', '/staff/join', '/staff/forgot-password', '/staff/reset-password']);
 
 const zoneOf = (p: string) =>
   p === '/admin' || p.startsWith('/admin/') ? 'admin' : p === '/staff' || p.startsWith('/staff/') ? 'staff' : null;

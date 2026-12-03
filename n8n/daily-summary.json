@@ -1,0 +1,219 @@
+{
+  "name": "Blooming Events: daily summary",
+  "nodes": [
+    {
+      "id": "cf4a2381-bcfe-4ebc-be92-90db2a361449",
+      "name": "Sticky Note 67c8e248",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        304,
+        288
+      ],
+      "parameters": {
+        "content": "## Blooming Events: daily summary\nEach morning (about 7:00 Nigerian time) a Vercel Cron job asks the website to gather the summary from Neon; the website sends it here with the x-blooming-secret header. Only the SHA-256 of that secret is stored. Nothing is sent on days with nothing to report.",
+        "color": 7,
+        "width": 420,
+        "height": 220
+      }
+    },
+    {
+      "id": "5ed69490-96fa-4941-8412-4e84b9e9b158",
+      "name": "Morning summary from the website",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        96
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "REPLACE-with-a-long-random-path",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "217f0751-abff-452c-9c12-b5c9a045dd68"
+    },
+    {
+      "id": "de6d332a-4094-4c87-bbe4-c966cb1cfaed",
+      "name": "Secret and summary OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        96
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ String($json.headers['x-blooming-secret'] || '').hash('sha256') }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "REPLACE_WITH_SHA256_OF_N8N_SHARED_SECRET"
+            },
+            {
+              "leftValue": "={{ Array.isArray($json.body?.newEnquiries) && Array.isArray($json.body?.waiting) && Array.isArray($json.body?.upcoming) }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "d5fdcbc5-8984-4273-9512-7e85d7174412",
+      "name": "Build summary email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        496,
+        128
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "language": "javaScript",
+        "jsCode": "const b = $json.body || {};\nconst esc = function (v) { return String(v == null ? '' : v).replace(/[&<>\"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]; }); };\nconst line = function (v, max) { return String(v == null ? '' : v).replace(/[\\r\\n\\t]+/g, ' ').trim().slice(0, max); };\nconst site = typeof b.staffUrl === 'string' && /^https?:\\/\\/[^\\s\"<>]+$/.test(b.staffUrl) ? b.staffUrl.replace(/\\/+$/, '') : '';\nconst take = function (list) { return (Array.isArray(list) ? list : []).slice(0, 30); };\nconst day = function (ymd) { return ymd ? DateTime.fromISO(String(ymd)).toFormat('ccc d LLL') : ''; };\nconst eventOf = function (e) { return e.eventType === 'Other event' ? (e.eventOther ? 'Other: ' + line(e.eventOther, 60) : 'Other event') : line(e.eventType, 40); };\nconst link = function (e) { return site ? '<a href=\"' + esc(site + '/staff/enquiries/' + encodeURIComponent(line(e.ref, 20))) + '\" style=\"color:#8E1B2E\">' + esc(line(e.ref, 20)) + '</a>' : esc(line(e.ref, 20)); };\nconst row = function (cells) { return '<tr>' + cells.map(function (c, i) { return '<td style=\"padding:8px 14px 8px 0;vertical-align:top;border-top:1px solid #E9E5DF;' + (i === 0 ? 'white-space:nowrap;' : '') + '\">' + c + '</td>'; }).join('') + '</tr>'; };\nconst section = function (title, intro, rows) {\n  return '<h2 style=\"font-family:Georgia,serif;font-weight:normal;font-size:21px;margin:26px 0 6px\">' + title + '</h2>'\n    + '<p style=\"margin:0 0 8px;font-size:14px;color:#6F6A6E\">' + intro + '</p>'\n    + (rows.length ? '<table style=\"border-collapse:collapse;font-size:14px;line-height:1.45;width:100%\">' + rows.join('') + '</table>' : '<p style=\"margin:0;font-size:14px\">None.</p>');\n};\nconst fresh = take(b.newEnquiries), waiting = take(b.waiting), quiet = take(b.goneQuiet), upcoming = take(b.upcoming);\nconst quietDays = Number(b.quietDays) > 0 ? Math.floor(Number(b.quietDays)) : 5;\nconst daysWord = function (n) { n = Math.max(0, Math.floor(Number(n) || 0)); return n + ' day' + (n === 1 ? '' : 's'); };\nconst unsent = Number(b.unsentAlerts) > 0 ? Math.floor(Number(b.unsentAlerts)) : 0;\nconst html = '<div style=\"font-family:Arial,Helvetica,sans-serif;max-width:640px;margin:0 auto;color:#26272C\">'\n  + '<p style=\"font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#8E1B2E;margin:0 0 6px\">Blooming Events · morning summary</p>'\n  + '<h1 style=\"font-family:Georgia,serif;font-weight:normal;font-size:28px;line-height:1.2;margin:0 0 10px\">' + esc(line(b.today, 40)) + '</h1>'\n  + '<p style=\"margin:0;font-size:15px\">' + fresh.length + ' new · ' + waiting.length + ' waiting for a reply · ' + quiet.length + ' gone quiet · ' + upcoming.length + ' coming up in the next 14 days</p>'\n  + (unsent ? '<p style=\"margin:14px 0 0;padding:10px 14px;background:#FBEAEC;border-radius:8px;font-size:14px\">' + unsent + ' new enquiry alert(s) did not go out. They are safe in the staff area; please check it.</p>' : '')\n  + section('New since yesterday', 'Enquiries from the last 24 hours.', fresh.map(function (e) { return row([link(e), esc(line(e.name, 60)), esc(eventOf(e)) + (e.eventDate ? ' · ' + esc(day(e.eventDate)) : ''), e.callTime ? 'Call in the ' + esc(line(e.callTime, 12).toLowerCase()) : 'Any time']); }))\n  + section('Waiting for a reply', 'Still marked New after a day. Oldest first.', waiting.map(function (e) { return row([link(e), esc(line(e.name, 60)), esc(eventOf(e)), esc(line(e.age, 20))]); }))\n  + section('Gone quiet', 'Replied to or in discussion, but no stage change or note for ' + quietDays + ' days or more. Quietest first.', quiet.map(function (e) { return row([link(e), esc(line(e.name, 60)), esc(eventOf(e)) + (e.eventDate ? ' · ' + esc(day(e.eventDate)) : '') + ' · ' + esc(line(e.stage, 30)), 'Quiet ' + daysWord(e.quietDays) + (e.lastBy ? '<br><span style=\"color:#6F6A6E\">last: ' + esc(line(e.lastBy, 40)) + '</span>' : '')]); }))\n  + section('Coming up', 'Events in the next 14 days that are in discussion, have a deposit, or are booked.', upcoming.map(function (e) { return row([esc(day(e.eventDate)), link(e), esc(line(e.name, 60)), esc(eventOf(e)) + ' · ' + esc(line(e.stage, 30))]); }))\n  + (site ? '<p style=\"margin:26px 0 0\"><a href=\"' + esc(site + '/staff') + '\" style=\"display:inline-block;padding:12px 20px;border-radius:999px;background:#26272C;color:#F7F3EE;text-decoration:none;font-weight:bold\">Open the staff area</a></p>' : '')\n  + '<p style=\"margin:24px 0 0;font-size:12px;color:#6F6A6E\">Sent each morning when there is something to see. Every member of the team receives it.</p></div>';\nconst TEAM_INBOX = 'team-inbox@example.com';\nconst emailOk = function (v) { return typeof v === 'string' && v.length <= 160 && /^[^\\s@,;<>\"]+@[^\\s@,;<>\"]+\\.[^\\s@,;<>\"]+$/.test(v); };\nconst team = Array.isArray(b.teamEmails) ? b.teamEmails : [];\nconst teamBcc = Array.from(new Set(team.filter(emailOk).map(function (v) { return v.toLowerCase(); }))).filter(function (v) { return v !== TEAM_INBOX; }).slice(0, 25).join(',');\nconst subject = line('Morning summary: ' + fresh.length + ' new, ' + waiting.length + ' waiting' + (quiet.length ? ', ' + quiet.length + ' gone quiet' : '') + (upcoming.length ? ', ' + upcoming.length + ' coming up' : ''), 120);\nreturn { json: { subject: subject, html: html, teamBcc: teamBcc } };\n"
+      }
+    },
+    {
+      "id": "d14a8b04-a11c-4c77-9228-3379e30ca917",
+      "name": "Email the team",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        128
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "team-inbox@example.com",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "Blooming Events website",
+          "bccList": "={{ $json.teamBcc }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "webhookId": "6d9ef100-92bf-4434-ba6e-c003f429ad29",
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "id": "cdbaebae-f2d9-44dc-8f93-ca860dacbed7",
+      "name": "Reply: summary sent",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        944,
+        128
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, sent: !!$json.id } }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "b7476760-bacc-464f-abb7-9769bb9d7924",
+      "name": "Reply: refused",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        608,
+        192
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\":false}",
+        "options": {
+          "responseCode": 401
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Morning summary from the website": {
+      "main": [
+        [
+          {
+            "node": "Secret and summary OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Secret and summary OK?": {
+      "main": [
+        [
+          {
+            "node": "Build summary email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply: refused",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build summary email": {
+      "main": [
+        [
+          {
+            "node": "Email the team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email the team": {
+      "main": [
+        [
+          {
+            "node": "Reply: summary sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "Africa/Lagos",
+    "executionTimeout": 60,
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": false,
+    "executionOrder": "v1"
+  },
+  "active": false
+}
