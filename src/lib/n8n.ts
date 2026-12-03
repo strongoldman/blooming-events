@@ -78,10 +78,10 @@ export async function retryUnsentAlerts(limit = 5) {
   return sent;
 }
 
-type HookName = 'N8N_RESET_WEBHOOK_URL' | 'N8N_SUMMARY_WEBHOOK_URL';
+type HookName = 'N8N_RESET_WEBHOOK_URL' | 'N8N_SUMMARY_WEBHOOK_URL' | 'N8N_INVITE_WEBHOOK_URL';
 export interface HookResult { ok: boolean; sent: boolean; error: string | null }
 
-/** Calls one of the other n8n automations (password reset email, morning summary) with the shared secret.
+/** Calls one of the other n8n automations (password reset email, staff invite email, morning summary) with the shared secret.
  *  ok = n8n accepted it; sent = n8n says Gmail sent the email. Never throws. */
 export async function callN8n(hook: HookName, body: unknown, timeoutMs = 8000): Promise<HookResult> {
   const url = getSecret(hook), secret = getSecret('N8N_SHARED_SECRET');

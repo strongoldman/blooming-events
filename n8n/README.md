@@ -7,10 +7,11 @@ restored if anything happens to that account. Private parts are replaced with pl
 |---|---|---|
 | `new-enquiry-alert.json` | Emails the team every new enquiry, and the client a copy with their reference | `src/lib/n8n.ts` → `N8N_WEBHOOK_URL` |
 | `staff-password-reset.json` | Emails a team member a one-use link to choose a new password (1 hour) | `src/lib/auth.ts` → `N8N_RESET_WEBHOOK_URL` |
+| `staff-invite.json` | Emails a new team member their one-use join link (7 days), sent when the admin invites them | `src/pages/admin/index.astro` → `N8N_INVITE_WEBHOOK_URL` |
 | `daily-summary.json` | Morning email to the team: new, waiting, gone-quiet and upcoming enquiries | `src/pages/api/cron/daily.ts` (Vercel Cron, 07:00 Nigeria) → `N8N_SUMMARY_WEBHOOK_URL` |
 
-All three check the `x-blooming-secret` header against a SHA-256 of `N8N_SHARED_SECRET`, refuse anything else
-(401), and do not keep records of successful runs, because those hold names, emails and reset links.
+All four check the `x-blooming-secret` header against a SHA-256 of `N8N_SHARED_SECRET`, refuse anything else
+(401), and do not keep records of successful runs, because those hold names, emails and live links.
 
 ## Restoring one
 

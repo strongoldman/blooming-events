@@ -7,6 +7,7 @@ import Staff from '../../layouts/Staff.astro';
 import { db, schema } from '../../lib/db';
 import { ROLES } from '../../lib/auth';
 import { fmtDateTime, ago, newToken, hashToken, initials } from '../../lib/staff';
+import { callN8n } from '../../lib/n8n';
 
 export const prerender = false;
 
@@ -25,7 +26,7 @@ const Invite = z.object({
 });
 
 let error = '';
-let created: { name: string; email: string; link: string; expires: Date } | null = null;
+let created: { name: string; email: string; link: string; expires: Date; emailed: boolean } | null = null;
 let done = Astro.url.searchParams.get('done') ?? '';
 
 if (Astro.request.method === 'POST') {
@@ -47,7 +48,13 @@ if (Astro.request.method === 'POST') {
           d.update(I).set({ revokedAt: new Date() }).where(and(eq(I.email, v.email), isNull(I.usedAt), isNull(I.revokedAt))),
           d.insert(I).values({ email: v.email, name: v.name, role: v.role, tokenHash: hashToken(token), invitedBy: me.id, expiresAt: expires }),
         ]);
-        created = { name: v.name, email: v.email, link: `${Astro.url.origin}/staff/join?token=${token}`, expires };
+        const link = `${Astro.url.origin}/staff/join?token=${token}`;
+        // email it straight away from the business Gmail (n8n); "emailed" only when Gmail confirmed it went out
+        const sent = await callN8n('N8N_INVITE_WEBHOOK_URL', {
+          email: v.email, name: v.name, role: v.role, url: link, expires: fmtDateTime(expires), invitedBy: me.name,
+        }, 12000);
+        if (!sent.sent) console.error(`[admin] invite email not sent: ${sent.error ?? 'Gmail did not confirm'}`);
+        created = { name: v.name, email: v.email, link, expires, emailed: sent.sent };
       }
     }
   } else if (action === 'revoke') {
@@ -93,7 +100,12 @@ const waShare = created ? `https://wa.me/?text=${encodeURIComponent(`Hello ${cre
     <section class="sheet invitation mt-8 p-6 md:p-8" aria-labelledby="h-link">
       <p class="small-caps">An invitation</p>
       <h2 id="h-link" class="mt-2 font-serif text-[2rem] leading-tight">For <em class="text-garnet">{created.name}</em></h2>
-      <p class="mt-2 max-w-2xl text-muted">Send it to them privately. It works once, only for {created.email}, until {fmtDateTime(created.expires)}. It won't be shown again; if it gets lost, simply invite them again.</p>
+      {created.emailed ? (
+        <p class="note-ok mt-4 max-w-2xl" role="status">Emailed to <strong class="font-medium">{created.email}</strong>. Ask them to check their inbox, and Spam if it isn't there in a few minutes.</p>
+      ) : (
+        <p class="note-warn mt-4 max-w-2xl" role="alert">We couldn't email it just now. Send it on WhatsApp or copy the link below.</p>
+      )}
+      <p class="mt-3 max-w-2xl text-muted">The link works once, only for {created.email}, until {fmtDateTime(created.expires)}. It won't be shown again; if it gets lost, simply invite them again.{created.emailed && ' You can also send it on WhatsApp.'}</p>
       <div class="mt-5 flex flex-col gap-2 sm:flex-row">
         <label class="sr-only" for="invite-link">Invite link</label>
         <input class="field font-mono text-[.8rem]" id="invite-link" value={created.link} readonly data-copy-src />
@@ -155,7 +167,7 @@ const waShare = created ? `https://wa.me/?text=${encodeURIComponent(`Hello ${cre
 
     <section class="sheet h-fit p-5 md:p-7" aria-labelledby="h-invite">
       <h2 id="h-invite" class="sheet-h">Invite someone</h2>
-      <p class="mt-3 text-[.92rem] text-muted">You receive a private link to send them. They choose their own password; you never see it.</p>
+      <p class="mt-3 text-[.92rem] text-muted">We email them a private link from the business Gmail, and show it here for WhatsApp too. They choose their own password; you never see it.</p>
       <form method="post" class="mt-5 space-y-4">
         <input type="hidden" name="action" value="invite" />
         <div>
@@ -171,7 +183,7 @@ const waShare = created ? `https://wa.me/?text=${encodeURIComponent(`Hello ${cre
           <label class="role"><input type="radio" name="role" value="staff" checked /> <span><strong>Staff</strong><br /><small>Sees and updates enquiries</small></span></label>
           <label class="role"><input type="radio" name="role" value="admin" /> <span><strong>Admin</strong><br /><small>Also manages the team</small></span></label>
         </fieldset>
-        <button class="btn-dark w-full" type="submit">Create invite link</button>
+        <button class="btn-dark w-full" type="submit">Send invite</button>
       </form>
     </section>
   </div>

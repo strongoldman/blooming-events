@@ -51,6 +51,18 @@ test('people who prefer less motion see the open rose, still', async ({ page }) 
   expect(src).toMatch(/bloom_060\.webp$/);
 });
 
+test('people who prefer less motion see album films still until they tap to watch', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/our-work/weddings');
+  const paused = () => page.locator('[data-video]').evaluate((v: HTMLVideoElement) => v.paused);
+  await page.waitForTimeout(2000);
+  expect(await paused()).toBe(true);
+  await page.locator('[data-stage]').click();
+  await expect.poll(paused).toBe(false);
+  await page.keyboard.press('Escape');
+  await expect.poll(paused).toBe(true);
+});
+
 test('the rose blooms for everyone else', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('[data-rose-box]')).toHaveClass(/playing/, { timeout: 10_000 });

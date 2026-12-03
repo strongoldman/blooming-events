@@ -9,7 +9,7 @@ interface Props { type?: string }
 const { type = EVENT_TYPES[0] } = Astro.props;
 const wa = site.phones[0].tel.replace(/\D/g, '');
 const opt = '<span class="text-muted">(optional)</span>';
-const field = 'mt-2 w-full rounded-[6px] border border-charcoal/20 bg-pearl px-4 py-3 text-charcoal placeholder:text-muted/70 focus:border-garnet focus:outline-none';
+const field = 'mt-2 w-full rounded-[6px] border border-charcoal/20 bg-pearl px-4 py-3 text-charcoal placeholder:text-muted/70 focus:border-garnet focus:outline-none aria-[invalid=true]:border-garnet';
 const link = 'underline decoration-champagne underline-offset-4';
 ---
 <form class="enquiry grid gap-5 sm:grid-cols-2" data-enquiry-form data-wa={wa} novalidate>
@@ -63,7 +63,11 @@ const link = 'underline decoration-champagne underline-offset-4';
       otherBox.hidden = !isOther; otherIn.required = isOther; otherIn.setAttribute('aria-required', String(isOther));
       if (isOther && focus) otherIn.focus();
     };
-    const clearError = () => { err.textContent = ''; fallback.hidden = true; };
+    err.id ||= `enquiry-error-${Math.random().toString(36).slice(2, 8)}`;   // two forms can share a page
+    const clearError = () => {
+      err.textContent = ''; fallback.hidden = true;
+      form.querySelectorAll('[aria-invalid]').forEach((el) => { el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); });
+    };
     typeSel.addEventListener('change', () => syncOther(true));
     form.addEventListener('reset', () => setTimeout(() => { syncOther(); clearError(); fields.hidden = false; sent.hidden = true; }));
     syncOther();
@@ -87,10 +91,12 @@ const link = 'underline decoration-champagne underline-offset-4';
       return `https://wa.me/${form.dataset.wa}?text=${encodeURIComponent(lines.join('\n'))}`;
     };
     const showError = (message: string, field?: string, offerWhatsApp = false) => {
+      clearError();
       err.textContent = message;
       fallback.hidden = !offerWhatsApp;
       if (offerWhatsApp) fallback.href = waLink();
-      if (field) form.querySelector<HTMLElement>(`[name="${field}"]`)?.focus();
+      const el = field ? form.querySelector<HTMLElement>(`[name="${field}"]`) : null;
+      if (el) { el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', err.id); el.focus(); }
     };
 
     let busy = false;

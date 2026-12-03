@@ -14,7 +14,8 @@ import sans400 from '@fontsource/jost/files/jost-latin-400-normal.woff2?url';
 
 interface Props { title: string; description: string; /** true for pages search engines should skip (the 404 page) */ noindex?: boolean }
 const { title, description, noindex = false } = Astro.props;
-const canonical = new URL(Astro.url.pathname, Astro.site);
+// One address per page, matching sitemap.xml and every link: /about, never /about/ (both load)
+const canonical = new URL(Astro.url.pathname.replace(/\/+$/, '') || '/', Astro.site);
 const ld = {
   '@context': 'https://schema.org',
   '@type': 'LocalBusiness',
@@ -45,7 +46,9 @@ const ld = {
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
     <meta name="theme-color" content="#26272C" />
     <ShareTags title={title} description={description} />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <script type="application/ld+json" set:html={JSON.stringify(ld)} />
   </head>
   <body>

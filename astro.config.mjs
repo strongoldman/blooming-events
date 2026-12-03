@@ -52,6 +52,7 @@ export default defineConfig({
       N8N_SHARED_SECRET: envField.string({ context: 'server', access: 'secret', optional: true }),
       N8N_RESET_WEBHOOK_URL: envField.string({ context: 'server', access: 'secret', optional: true }),
       N8N_SUMMARY_WEBHOOK_URL: envField.string({ context: 'server', access: 'secret', optional: true }),
+      N8N_INVITE_WEBHOOK_URL: envField.string({ context: 'server', access: 'secret', optional: true }),
       CRON_SECRET: envField.string({ context: 'server', access: 'secret', optional: true }),
       IP_SALT: envField.string({ context: 'server', access: 'secret', optional: true }),
       // Staff sign-in (Better Auth). BETTER_AUTH_URL is the site's own address (the same as the public site address)

@@ -43,8 +43,15 @@ export const intlPhone = (phone: string) => {
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? '';
 export const eventWords = (type: string, other: string | null) => (type === 'Other event' ? other || 'event' : type.toLowerCase());
 
-/** A one-use token for links (invites): the link carries the token, the database keeps only its hash. */
-export const newToken = () => randomBytes(32).toString('base64url');
+/** A one-use token for links (invites): the link carries the token, the database keeps only its hash.
+ *  43 letters and digits (about 256 bits). No "-" or "_": email apps and phones cut links at those,
+ *  and a cut link shows "This link doesn't work". */
+const TOKEN_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+export const newToken = () => {
+  let out = '';
+  while (out.length < 43) for (const b of randomBytes(48)) if (b < 248 && out.length < 43) out += TOKEN_CHARS[b % 62];   // 248 = 4 × 62: no bias
+  return out;
+};
 export const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 /** "Ada Obi" → "AO" (for the monogram circles). */
 export const initials = (name: string) => name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('') || '·';

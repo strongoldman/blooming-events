@@ -4,7 +4,7 @@ import '../styles/global.css';
 import ShareTags from '../components/ShareTags.astro';
 interface Props { title: string; description: string; themeColor?: string; image?: string; imageAlt?: string }
 const { title, description, themeColor = '#1C050B', image, imageAlt } = Astro.props;
-const canonical = new URL(Astro.url.pathname, Astro.site);
+const canonical = new URL(Astro.url.pathname.replace(/\/+$/, '') || '/', Astro.site);   // /our-work/weddings, never with a trailing slash
 ---
 <!doctype html>
 <html lang="en-NG">
@@ -16,7 +16,9 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <link rel="canonical" href={canonical} />
     <meta name="theme-color" content={themeColor} />
     <ShareTags title={title} description={description} image={image} imageAlt={imageAlt} />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>
   <body class="bare">
     <slot />

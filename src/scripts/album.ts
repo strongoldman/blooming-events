@@ -209,7 +209,8 @@ export function startAlbum(root: HTMLElement) {
     film.style.setProperty('--bloom', '.08'); film.style.setProperty('--fo', '0');
     video.poster = c.poster;
     if (!video.src.endsWith(c.video)) video.src = c.video;
-    video.play().catch(() => {});
+    if (reduce) video.pause();               // less motion: the still picture, until they tap to watch it full size
+    else video.play().catch(() => {});
     glow.classList.add('on');
     [...marks.children].forEach((b, k) => b.classList.toggle('on', k <= i));
     count.innerHTML = `<b>${String(i + 1).padStart(2, '0')}</b> / ${String(album.chapters.length).padStart(2, '0')}`;
@@ -276,8 +277,8 @@ export function startAlbum(root: HTMLElement) {
     root.classList.toggle('full', on);
     const b = stage.getBoundingClientRect();
     if (!reduce) stage.animate([{ transformOrigin: '0 0', transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width}, ${a.height / b.height})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)' });
-    if (on) { fill.src = video.currentSrc || video.src; fill.currentTime = video.currentTime; fill.play().catch(() => {}); }
-    else { fill.pause(); fill.removeAttribute('src'); fill.load(); }
+    if (on) { if (reduce) video.play().catch(() => {}); fill.src = video.currentSrc || video.src; fill.currentTime = video.currentTime; fill.play().catch(() => {}); }
+    else { if (reduce) video.pause(); fill.pause(); fill.removeAttribute('src'); fill.load(); }
   }
   stage.addEventListener('click', () => fullView(!root.classList.contains('full')));
   stage.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fullView(!root.classList.contains('full')); } });

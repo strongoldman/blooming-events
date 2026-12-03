@@ -13,13 +13,16 @@ export const prerender = false;
 
 const d = db();
 if (!d) return new Response('The database is not connected.', { status: 503 });
-if (Astro.locals.user) return Astro.redirect('/staff', 303);
+// Someone is already signed in on this phone or computer (often the admin testing the link): say so,
+// instead of quietly showing the enquiries as if the link had failed.
+const signedIn = Astro.locals.user;
 
 const I = schema.staffInvites, U = schema.users;
-const token = String(Astro.url.searchParams.get('token') ?? '');
+// The token is the first 43 characters; anything an email app glued on after it (a full stop, a bracket) is ignored.
+const token = String(Astro.url.searchParams.get('token') ?? '').match(/^[A-Za-z0-9_-]{43}/)?.[0] ?? '';
 const live = (h: string) => and(eq(I.tokenHash, h), isNull(I.usedAt), isNull(I.revokedAt), gt(I.expiresAt, new Date()));
-const hash = /^[A-Za-z0-9_-]{43}$/.test(token) ? hashToken(token) : '';
-let [invite] = hash ? await d.select().from(I).where(live(hash)).limit(1) : [];
+const hash = token ? hashToken(token) : '';
+let [invite] = hash && !signedIn ? await d.select().from(I).where(live(hash)).limit(1) : [];
 let error = '';
 
 if (invite && Astro.request.method === 'POST') {
@@ -50,11 +53,21 @@ if (invite && Astro.request.method === 'POST') {
   }
   if (error) Astro.response.status = 422;
 }
-if (!invite) Astro.response.status = 410;
+if (!invite && !signedIn) Astro.response.status = 410;
 ---
 <Staff title="Join the team" bare>
   <div>
-    {!invite ? (
+    {signedIn ? (
+      <>
+        <p class="eyebrow">Invitation</p>
+        <h1 class="title">You're signed in as <em>{signedIn.name.split(' ')[0]}</em></h1>
+        <p class="mt-3 text-muted">This invite link is for someone new. To use it, sign out first, then open the link again. Or open it on their own phone.</p>
+        <div class="mt-6 flex flex-wrap gap-3">
+          <form method="post" action="/staff/sign-out"><button class="btn-dark" type="submit">Sign out</button></form>
+          <a class="btn-ghost" href="/staff">Back to the enquiries</a>
+        </div>
+      </>
+    ) : !invite ? (
       <>
         <p class="eyebrow">Invitation</p>
         <h1 class="title">This link <em>doesn't work</em></h1>

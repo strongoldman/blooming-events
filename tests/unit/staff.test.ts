@@ -26,7 +26,8 @@ describe('staff helpers', () => {
   it('keeps only a hash of invite tokens, and tokens are never repeated', () => {
     const a = newToken(), b = newToken();
     expect(a).not.toBe(b);
-    expect(a.length).toBeGreaterThanOrEqual(43);
+    // letters and digits only, so email apps and phones can't cut the link short
+    for (let i = 0; i < 200; i++) expect(newToken()).toMatch(/^[A-Za-z0-9]{43}$/);
     expect(hashToken(a)).toMatch(/^[0-9a-f]{64}$/);
     expect(hashToken(a)).toBe(hashToken(a));
     expect(hashToken(a)).not.toContain(a);

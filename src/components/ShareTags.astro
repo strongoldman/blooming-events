@@ -8,7 +8,7 @@ const {
   image = '/og.jpg',
   imageAlt = 'The Blooming Events logo beside an open red rose',
 } = Astro.props;
-const url = new URL(Astro.url.pathname, Astro.site).href;
+const url = new URL(Astro.url.pathname.replace(/\/+$/, '') || '/', Astro.site).href;   // no trailing slash, like the canonical link
 const img = new URL(image, Astro.site).href;
 ---
 <meta property="og:title" content={title} />
