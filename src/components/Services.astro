@@ -1,9 +1,13 @@
 ---
 // "What we do": one service at a time in an arch window. It changes by itself every ~3.3 s (a little
-// longer for longer text) while the section is on screen; petals sweep across between services and a
-// stem grows a leaf per service. Tabs jump to a service, the button pauses, phones can swipe.
-// Reduced motion: no auto-advance and no petals. All five services are also in a plain list for
-// screen readers and search engines.
+// longer for longer text) while the section is on screen. A rose grows beside it: the stem grows with
+// the timer, a leaf opens per service, and the rose head opens one step per service (bud at 01, full
+// bloom at the last). On each change it sheds 3-4 petals that fall beside the stem and are removed
+// when they finish (about 2 s), and a soft shimmer crosses the photo. Only transform and opacity are
+// animated (no canvas), and nothing runs while the section is off screen.
+// Tabs jump to a service, the button pauses, phones can swipe.
+// Reduced motion: no auto-advance, sway, falling petals or shimmer (the rose still opens per service,
+// instantly). All five services are also in a plain list for screen readers and search engines.
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import { services } from '../data/home';
@@ -12,21 +16,42 @@ const photos = import.meta.glob<{ default: ImageMetadata }>('../assets/photos/ev
 const photoOf = (key: string) => photos[`../assets/photos/event-${key}.jpg`].default;
 const first = services[0];
 const data = JSON.stringify(services.map((s) => ({ name: s.name, text: s.text, ghost: s.ghost, tags: s.tags })));
-const stemPath = 'M15 400 C 5 300, 25 200, 15 100 S 15 20, 15 10';
+// the rose: stem drawn from the bottom up (viewBox 30 x 400, top of the stem at y = 12)
+const stemPath = 'M15 400 C 6 320, 24 250, 15 170 S 9 60, 15 12';
+const leafY = (i: number) => 350 - i * 64;
+// one petal shape, base at 0,0 pointing up; each layer turns it out from the base as the rose opens
+const PETAL = 'M0 0 C -11 -4 -12 -20 0 -30 C 12 -20 11 -4 0 0 Z';
+const layers = [
+  { cls: 'p back l', fill: '#E58B97' }, { cls: 'p back r', fill: '#E58B97' },
+  { cls: 'p mid l', fill: '#C93A50' }, { cls: 'p mid r', fill: '#C93A50' },
+  { cls: 'p core', fill: '#8E1B2E' },
+  { cls: 'p front l', fill: '#B4233A' }, { cls: 'p front r', fill: '#B4233A' },
+];
 ---
 <section id="services" class="svc scroll-mt-12" aria-labelledby="services-h" data-services={data}>
   <div class="pin" data-pin>
-    <div class="ghost" data-ghost aria-hidden="true">{first.ghost}</div>
+    <div class="ghost" data-ghost data-word={first.ghost} aria-hidden="true"></div>
     <h2 id="services-h" class="label head">What we do</h2>
-    <svg class="stem" viewBox="0 0 30 400" preserveAspectRatio="none" aria-hidden="true">
-      <path class="bg" d={stemPath} />
-      <path class="fill" d={stemPath} data-stem />
-      {services.map((_, i) => {
-        const y = 370 - i * 100, dir = i % 2 ? -1 : 1;
-        return <path class="leaf" data-leaf={i} style={`transform-origin:${dir > 0 ? '0%' : '100%'} 50%`} d={`M15 ${y} q ${14 * dir} -14 ${28 * dir} -4 q ${-14 * dir} 12 ${-28 * dir} 4 z`} />;
-      })}
-      <path class="bud" data-bud d="M15 14 c -7 -2 -9 -12 -4 -18 c 2 3 3 3 4 0 c 1 3 2 3 4 0 c 5 6 3 16 -4 18 z" />
-    </svg>
+    <div class="rose" data-svc-rose style="--o:0" aria-hidden="true">
+      <svg class="stem" viewBox="0 0 30 400">
+        <path class="bg" d={stemPath} />
+        <path class="fill" d={stemPath} pathLength="1" data-stem />
+        {services.map((_, i) => {
+          const y = leafY(i), dir = i % 2 ? -1 : 1;
+          return <path class={`leaf${i === 0 ? ' on' : ''}`} data-leaf={i} style={`transform-origin:${dir > 0 ? '0%' : '100%'} 50%`} d={`M15 ${y} q ${13 * dir} -13 ${25 * dir} -4 q ${-13 * dir} 11 ${-25 * dir} 4 z`} />;
+        })}
+      </svg>
+      <div class="head-wrap">
+        <svg class="bloom" viewBox="-34 -40 68 50">
+          <g class="sway">
+            <path class="sepal" d="M0 2 C -8 2 -15 6 -19 12 C -11 11 -5 8 0 4 Z" />
+            <path class="sepal" d="M0 2 C 8 2 15 6 19 12 C 11 11 5 8 0 4 Z" />
+            {layers.map((l) => <path class={l.cls} d={PETAL} fill={l.fill} />)}
+          </g>
+        </svg>
+        <div class="fall" data-fall></div>
+      </div>
+    </div>
 
     <div class="copy" data-copy>
       <div aria-hidden="true">
@@ -51,8 +76,8 @@ const stemPath = 'M15 400 C 5 300, 25 200, 15 100 S 15 20, 15 10';
           loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : 'auto'} decoding="async"
           class={i === 0 ? 'on first' : ''} style={`object-position:${(s as { pos?: string }).pos ?? '50% 50%'}`} />
       ))}
+      <span class="glint" data-glint></span>
     </div>
-    <canvas class="sweep" data-sweep aria-hidden="true"></canvas>
   </div>
 
   <ol class="sr-only">
@@ -66,6 +91,8 @@ const stemPath = 'M15 400 C 5 300, 25 200, 15 100 S 15 20, 15 10';
     padding: 130px clamp(24px, 7vw, 110px) 60px clamp(56px, 9vw, 140px); max-width: 1500px; margin: 0 auto; }
   .ghost { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); font-family: var(--font-serif); font-size: clamp(90px, 21vw, 340px); line-height: .8;
     letter-spacing: -.02em; color: rgb(142 27 46 / .07); white-space: nowrap; pointer-events: none; transition: opacity .3s, transform .6s var(--ease-bloom); }
+  /* decoration only: drawn from data-word so it is not read as text */
+  .ghost::before { content: attr(data-word); }
   .ghost.swap { opacity: 0; transform: translate(-50%, -46%); }
   .head { position: absolute; top: 96px; left: clamp(56px, 9vw, 140px); color: var(--color-garnet); }
   .copy { position: relative; z-index: 2; }
@@ -75,140 +102,163 @@ const stemPath = 'M15 400 C 5 300, 25 200, 15 100 S 15 20, 15 10';
   .copy > div:first-child > * { transition: opacity .18s, transform .32s var(--ease-bloom); }
   .copy.out > div:first-child > * { opacity: 0; transform: translateY(18px); }
   .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
-  .tag { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 10px; border-radius: 999px; background: #fff; box-shadow: 0 6px 18px rgb(90 10 25 / .08);
+  .tags :global(.tag) { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 10px; border-radius: 999px; background: #fff; box-shadow: 0 6px 18px rgb(90 10 25 / .08);
     font-size: .8rem; transform: scale(.4) rotate(-12deg); opacity: 0; transition: transform .6s cubic-bezier(.34,1.56,.64,1), opacity .4s; }
-  .tag.in { transform: none; opacity: 1; }
-  .tag i { width: 9px; height: 9px; border-radius: 50% 0 50% 50%; background: var(--color-rose); transform: rotate(-45deg); }
+  .tags :global(.tag.in) { transform: none; opacity: 1; }
+  .tags :global(.tag i) { width: 9px; height: 9px; border-radius: 50% 0 50% 50%; background: var(--color-rose); transform: rotate(-45deg); }
   .arch { position: relative; z-index: 2; justify-self: center; width: min(32vw, 440px); aspect-ratio: 4/5; border-radius: 999px 999px 22px 22px; overflow: hidden;
     box-shadow: 0 40px 80px -30px rgb(90 10 25 / .45); background: var(--color-linen); }
   .arch :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; clip-path: circle(0% at 50% 60%); transform: scale(1.06); z-index: 0; }
   .arch :global(img.prev) { clip-path: circle(80% at 50% 60%); transform: scale(1); z-index: 1; }
   .arch :global(img.on) { clip-path: circle(80% at 50% 60%); transform: scale(1); z-index: 2; transition: clip-path .38s var(--ease-bloom), transform 3.4s linear; }
   .arch :global(img.first) { transition: none; }
-  .stem { position: absolute; left: clamp(20px, 4vw, 60px); top: 22vh; height: 56vh; width: 30px; overflow: visible; }
+  /* the rose: stem at true proportions (no stretching), head opens with --o from 0 (bud) to 1 (open) */
+  .rose { --h: 58vh; position: absolute; left: clamp(16px, 3.6vw, 56px); top: 22vh; height: var(--h); width: calc(var(--h) * 30 / 400); }
+  .stem { height: 100%; width: 100%; overflow: visible; display: block; }
   .stem path { fill: none; stroke: #3d5a2f; stroke-width: 2.2; stroke-linecap: round; }
   .stem .bg { stroke: rgb(61 90 47 / .18); }
+  .stem .fill { stroke-dasharray: 1; stroke-dashoffset: 1; }
   .stem .leaf { fill: #4a6b38; stroke: none; transform-box: fill-box; transform: scale(0); transition: transform .6s cubic-bezier(.34,1.56,.64,1); }
   .stem .leaf.on { transform: scale(1); }
-  .stem .bud { fill: var(--color-rose); stroke: none; transform-box: fill-box; transform-origin: 50% 100%; transform: scale(.3); transition: transform .8s var(--ease-bloom); }
-  .stem .bud.on { transform: scale(1); }
+  .head-wrap { position: absolute; left: 50%; top: 3%; width: 78px; transform: translate(-50%, -88%); }
+  .bloom { display: block; width: 100%; height: auto; overflow: visible; }
+  .bloom .sway { transform-box: view-box; transform-origin: 0 6px; animation: rose-sway 6s ease-in-out infinite alternate; }
+  .bloom .sepal { fill: #4a6b38; }
+  .bloom .p { transform-box: view-box; transform-origin: 0 0; transform: translateY(6px) rotate(var(--a, 0deg)) scale(var(--s, 1)); transition: transform 1s var(--ease-bloom); }
+  .rose .back { --s: calc(.62 + .3 * var(--o)); }
+  .rose .back.l { --a: calc(-10deg - 48deg * var(--o)); } .rose .back.r { --a: calc(10deg + 48deg * var(--o)); }
+  .rose .mid { --s: calc(.66 + .26 * var(--o)); }
+  .rose .mid.l { --a: calc(-5deg - 28deg * var(--o)); } .rose .mid.r { --a: calc(5deg + 28deg * var(--o)); }
+  .rose .core { --s: calc(.6 + .1 * var(--o)); }
+  .rose .front { --s: calc(.62 + .14 * var(--o)); }
+  .rose .front.l { --a: calc(-2deg - 14deg * var(--o)); } .rose .front.r { --a: calc(2deg + 14deg * var(--o)); }
+  .fall { position: absolute; left: 50%; top: 40%; width: 0; height: 0; pointer-events: none; }
+  .fall :global(i) { position: absolute; left: -5px; top: -6px; width: 10px; height: 12px; border-radius: 60% 60% 55% 55% / 70% 70% 40% 40%; opacity: 0; will-change: transform, opacity; }
+  .svc.idle .bloom .sway { animation-play-state: paused; }
+  @keyframes rose-sway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+  .glint { position: absolute; inset: 0; z-index: 3; pointer-events: none; transform: translateX(-130%);
+    background: linear-gradient(105deg, transparent 30%, rgb(255 246 222 / .5) 48%, rgb(255 255 255 / .65) 50%, rgb(255 246 222 / .5) 52%, transparent 70%); }
   .ctrl { display: flex; align-items: center; gap: 2px; margin-top: 30px; }
   .dots { display: flex; }
   .dot { position: relative; background: none; border: 0; padding: 12px 10px 14px; font: 500 .78rem var(--font-sans); letter-spacing: .08em; color: var(--color-muted); cursor: pointer; min-width: 44px; min-height: 44px; }
   .dot.on { color: var(--color-garnet); }
   .dot::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 6px; height: 2px; border-radius: 2px; background: rgb(142 27 46 / .14); }
-  .dot span { position: absolute; left: 10px; bottom: 6px; height: 2px; width: 0; border-radius: 2px; background: var(--color-rose); z-index: 1; }
+  .dot span { position: absolute; left: 10px; right: 10px; bottom: 6px; height: 2px; border-radius: 2px; background: var(--color-rose); z-index: 1; transform: scaleX(0); transform-origin: 0 50%; }
   .pause { margin-left: 10px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgb(38 39 44 / .22); background: #fff; color: var(--color-charcoal); cursor: pointer; display: grid; place-items: center; }
   .pause :global(svg) { width: 12px; height: 12px; fill: currentColor; }
-  .sweep { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
   @media (max-width: 800px) {
     .pin { grid-template-columns: 1fr; align-content: center; gap: 22px; padding: 110px 22px 40px 58px; }
     .arch { width: min(62vw, 300px); order: -1; }
     .head { top: 72px; left: 58px; }
     h3 { font-size: 2.1rem; }
     .text { font-size: .95rem; }
-    .stem { top: 18vh; height: 64vh; left: 16px; }
+    .rose { --h: 60vh; left: 13px; top: 22vh; }
+    .head-wrap { width: 60px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .ghost, .copy > div:first-child > *, .tag, .arch :global(img) { transition: none !important; }
+    .ghost, .copy > div:first-child > *, .tags :global(.tag), .arch :global(img), .bloom .p, .stem .leaf { transition: none !important; }
+    .bloom .sway { animation: none !important; }
+    .fall { display: none; }
+    .glint { display: none; }
   }
 </style>
 
 <script>
-  import { drawPetal, lightMode, reducedMotion, DPR, type Petal } from '../scripts/particles';
+  import { reducedMotion } from '../scripts/particles';
 
   const root = document.querySelector<HTMLElement>('[data-services]');
   if (root) {
     const SERVICES = JSON.parse(root.dataset.services!) as { name: string; text: string; ghost: string; tags: string[] }[];
     const N = SERVICES.length;
     const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector<T>(s)!;
-    const reduce = reducedMotion(), lite = lightMode();
-    const pin = $('[data-pin]'), copy = $('[data-copy]'), ghost = $('[data-ghost]'), arch = $('[data-arch]');
+    const reduce = reducedMotion();
+    const pin = $('[data-pin]'), copy = $('[data-copy]'), ghost = $('[data-ghost]'), arch = $('[data-arch]'), glint = $('[data-glint]');
     const imgs = [...arch.querySelectorAll('img')];
-    const leaves = [...root.querySelectorAll<SVGPathElement>('[data-leaf]')], bud = $<SVGPathElement>('[data-bud]');
-    const stem = $<SVGPathElement>('[data-stem]'); const sLen = stem.getTotalLength();
-    stem.style.strokeDasharray = String(sLen); stem.style.strokeDashoffset = String(sLen);
+    const rose = $('[data-svc-rose]'), stem = $<SVGPathElement>('[data-stem]'), fall = $('[data-fall]');
+    const leaves = [...root.querySelectorAll<SVGPathElement>('[data-leaf]')];
+    const PETALS = ['#B4233A', '#C93A50', '#E58B97', '#8E1B2E'];
+    // a few petals drop from the rose and drift down beside the stem; each is removed when it lands,
+    // so nothing can be left hanging on screen (a timer removes it too, in case the tab was hidden)
+    const shed = () => {
+      if (reduce || !inView || document.hidden || fall.childElementCount > 4) return;   // fast tapping never piles petals up
+      const n = innerWidth < 760 ? 3 : 4;
+      for (let k = 0; k < n; k++) {
+        const el = document.createElement('i');
+        el.style.background = PETALS[(Math.random() * PETALS.length) | 0];
+        fall.append(el);
+        const dx = (Math.random() - 0.5) * 70, dy = 120 + Math.random() * 140, r = (Math.random() - 0.5) * 540, d = 1500 + Math.random() * 700;
+        const a = el.animate([
+          { transform: 'translate(0,0) rotate(0deg) scale(.6)', opacity: 0 },
+          { transform: `translate(${dx * 0.4}px,${dy * 0.25}px) rotate(${r * 0.3}deg) scale(1)`, opacity: 1, offset: 0.2 },
+          { transform: `translate(${dx}px,${dy}px) rotate(${r}deg) scale(.9)`, opacity: 0 },
+        ], { duration: d, delay: k * 120, easing: 'cubic-bezier(.3,.1,.5,1)' });
+        const done = () => el.remove();
+        a.onfinish = done; a.oncancel = done; setTimeout(done, d + k * 120 + 300);
+      }
+    };
     // each service stays just long enough to read: ~3.3 s, a little longer for longer text
     const DURS = SERVICES.map((s) => Math.min(3800, Math.max(2800, 1400 + `${s.name} ${s.text}`.split(/\s+/).length * 95)));
 
     // photos are decoded before the section is reached, so no switch waits on the browser
     new IntersectionObserver(([e], o) => { if (e.isIntersecting) { imgs.forEach((im) => { im.loading = 'eager'; im.decode().catch(() => {}); }); o.disconnect(); } }, { rootMargin: '600px 0px' }).observe(root);
 
-    // ---------------- petals sweep across between services
-    const sweep = $<HTMLCanvasElement>('[data-sweep]'), sctx = sweep.getContext('2d')!;
-    const RS = Math.min(DPR, 1.5);
-    const fit = () => { sweep.width = sweep.clientWidth * RS; sweep.height = sweep.clientHeight * RS; };
-    fit(); addEventListener('resize', fit);
-    const swp: Petal[] = [];
-    let sweeping = false, sl = 0;
-    const sweepLoop = (t: number) => {
-      const dt = Math.min(50, t - (sl || t)) / 16.7; sl = t;
-      const W = sweep.clientWidth; sctx.clearRect(0, 0, sweep.width, sweep.height);
-      for (let i = swp.length - 1; i >= 0; i--) {
-        const p = swp[i]; p.life += dt; p.x += p.vx! * dt; p.y += (p.vy! + Math.sin(p.life * 0.1 + p.flip) * 0.8) * dt;
-        p.vx! *= Math.pow(0.985, dt); p.rot += p.vr! * dt; p.flip += p.vf! * dt;
-        const k = p.life / p.max; drawPetal(sctx, p, k > 0.7 ? (1 - k) / 0.3 : 1, RS);
-        if (k >= 1 || p.x > W + 60) swp.splice(i, 1);
-      }
-      if (swp.length) requestAnimationFrame(sweepLoop); else { sweeping = false; sl = 0; }
-    };
-    const sweepPetals = () => {
-      if (reduce) return;
-      const W = sweep.clientWidth, H = sweep.clientHeight;
-      for (let i = 0; i < (lite ? 34 : 70); i++) swp.push({ x: -40 - Math.random() * W * 0.4, y: H * (0.15 + Math.random() * 0.75), vx: 9 + Math.random() * 9, vy: -1.5 + Math.random() * 2.2,
-        rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.2, flip: Math.random() * 6, vf: 0.08 + Math.random() * 0.1, s: 7 + Math.random() * 12, pal: (Math.random() * 4) | 0, life: 0, max: 70 + Math.random() * 30 });
-      if (!sweeping) { sweeping = true; requestAnimationFrame(sweepLoop); }
-    };
-
     // ---------------- showing a service
     let cur = 0;
     const show = (i: number) => {
       if (i === cur) return; cur = i; const s = SERVICES[i];
-      sweepPetals();
+      if (!reduce) glint.animate([{ transform: 'translateX(-130%)' }, { transform: 'translateX(130%)' }], { duration: 1100, easing: 'cubic-bezier(.45,0,.2,1)' });
       copy.classList.add('out'); ghost.classList.add('swap');
       const prev = arch.querySelector('img.on');
       imgs.forEach((im, k) => { im.classList.remove('first', 'prev'); if (k !== i) im.classList.remove('on'); });
       if (prev && prev !== imgs[i]) prev.classList.add('prev');
       imgs[i].classList.add('on');
-      leaves.forEach((l, k) => l.classList.toggle('on', k <= i)); bud.classList.toggle('on', i === N - 1);
+      leaves.forEach((l, k) => l.classList.toggle('on', k <= i));
+      rose.style.setProperty('--o', String(N > 1 ? i / (N - 1) : 1));
+      shed();
       setTimeout(() => {
         $('[data-num]').textContent = `${String(i + 1).padStart(2, '0')} / ${String(N).padStart(2, '0')}`;
-        $('[data-name]').textContent = s.name; $('[data-text]').textContent = s.text; ghost.textContent = s.ghost;
+        $('[data-name]').textContent = s.name; $('[data-text]').textContent = s.text; ghost.dataset.word = s.ghost;
         const tags = $('[data-tags]'); tags.innerHTML = '';
-        s.tags.forEach((t, k) => { const el = document.createElement('span'); el.className = 'tag'; el.innerHTML = '<i></i>'; el.append(t); tags.append(el); setTimeout(() => el.classList.add('in'), 60 + k * 60); });
+        s.tags.forEach((t, k) => { const el = document.createElement('span'); el.className = reduce ? 'tag in' : 'tag'; el.innerHTML = '<i></i>'; el.append(t); tags.append(el); if (!reduce) setTimeout(() => el.classList.add('in'), 60 + k * 60); });
         copy.classList.remove('out'); ghost.classList.remove('swap');
       }, 110);
     };
-    leaves[0].classList.add('on');
 
     // ---------------- the timer, tabs, pause and swipe
     const dots = [...root.querySelectorAll<HTMLButtonElement>('[data-dots] .dot')];
+    const bars = dots.map((d) => d.firstElementChild as HTMLElement);
     const pauseBtn = $<HTMLButtonElement>('[data-pause]');
     const ICON_PAUSE = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1.5" y="1" width="3" height="10" rx="1"/><rect x="7.5" y="1" width="3" height="10" rx="1"/></svg>';
     const ICON_PLAY = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.2v9.6c0 .5.5.8.9.5l7.4-4.8c.4-.3.4-.8 0-1L3.4.7c-.4-.3-.9 0-.9.5z"/></svg>';
     let paused = false, inView = false, elapsed = 0, lastT = performance.now();
     const setPaused = (v: boolean) => { paused = v; pauseBtn.innerHTML = v ? ICON_PLAY : ICON_PAUSE; pauseBtn.setAttribute('aria-label', v ? 'Play the services' : 'Pause the services'); };
     setPaused(reduce);
-    const go = (i: number) => { show((i + N) % N); elapsed = 0; dots.forEach((d, k) => { d.classList.toggle('on', k === cur); d.setAttribute('aria-pressed', String(k === cur)); }); };
+    const draw = (k: number) => {
+      bars.forEach((b, i) => { b.style.transform = `scaleX(${i < cur ? 1 : i === cur ? k : 0})`; });
+      stem.style.strokeDashoffset = String(1 - (cur + k) / N);
+    };
+    const go = (i: number) => { show((i + N) % N); elapsed = 0; dots.forEach((d, k) => { d.classList.toggle('on', k === cur); d.setAttribute('aria-pressed', String(k === cur)); }); draw(0); };
     dots.forEach((d) => d.addEventListener('click', () => go(Number(d.dataset.i))));
     pauseBtn.addEventListener('click', () => setPaused(!paused));
     let sx: number | null = null;
     pin.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; }, { passive: true });
     pin.addEventListener('touchend', (e) => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 50) go(cur + (dx < 0 ? 1 : -1)); });
-    // the timer only runs while the services are on screen (no work at all once you scroll past)
+    draw(0);
+    // the timer only runs while the services are on screen; off screen the rose stops swaying too
     let looping = false;
+    root.classList.add('idle');
     new IntersectionObserver(([e]) => {
-      inView = e.isIntersecting;
+      inView = e.isIntersecting; root.classList.toggle('idle', !inView);
       if (inView && !looping) { looping = true; lastT = performance.now(); requestAnimationFrame(tick); }
     }, { threshold: 0.3 }).observe(pin);
     const tick = (t: number) => {
       if (!inView) { looping = false; return; }
       requestAnimationFrame(tick);
       const dt = Math.min(100, t - lastT); lastT = t;
-      if (!paused && !document.hidden) elapsed += dt;
+      if (paused || document.hidden) return;
+      elapsed += dt;
       const k = Math.min(1, elapsed / DURS[cur]);
-      dots.forEach((d, i) => { (d.firstElementChild as HTMLElement).style.width = `calc((100% - 20px) * ${i < cur ? 1 : i === cur ? k : 0})`; });
-      stem.style.strokeDashoffset = String(sLen * (1 - (cur + k) / N));
+      draw(k);
       if (k >= 1) go(cur + 1);
     };
   }

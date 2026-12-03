@@ -1,6 +1,7 @@
 // Serves the finished build (.vercel/output/static) the way Vercel does, for speed checks and tests:
 // compressed text files, clean addresses (/privacy -> privacy/index.html), the 404 page with status 404,
-// long caching for /_astro files, and the response headers listed in vercel.json.
+// long caching for /_astro files, the response headers listed in vercel.json, and the site's redirects
+// (such as /admin -> /staff) from the build's own Vercel config.
 // Static pages only: server routes (/api, /staff) need Vercel or `npm run dev`.
 // Usage: npm run build, then: node scripts/serve-build.mjs [port]   (default 4500)
 import { createServer } from 'node:http';
@@ -13,6 +14,9 @@ const port = Number(process.argv[2] ?? process.env.PORT ?? 4500);
 const vercel = JSON.parse(await readFile('vercel.json', 'utf8'));
 // vercel.json "source" patterns used here are plain regular expressions such as "/(.*)".
 const headerRules = (vercel.headers ?? []).map((r) => ({ re: new RegExp(`^${r.source}$`), headers: r.headers }));
+const built = JSON.parse(await readFile('.vercel/output/config.json', 'utf8'));
+const redirects = (built.routes ?? []).filter((r) => r.status >= 300 && r.status < 400 && r.headers?.Location)
+  .map((r) => ({ re: new RegExp(r.src), status: r.status, to: r.headers.Location }));
 
 const types = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -35,6 +39,8 @@ async function findFile(pathname) {
 
 createServer(async (req, res) => {
   const { pathname } = new URL(req.url ?? '/', 'http://localhost');
+  const move = redirects.find((r) => r.re.test(pathname));
+  if (move) { res.writeHead(move.status, { location: move.to }); res.end(); return; }
   let file = await findFile(pathname);
   let status = 200;
   if (!file) { file = join(root, '404.html'); status = 404; }

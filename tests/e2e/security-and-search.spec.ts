@@ -65,3 +65,11 @@ test('each page has its description, link-preview picture and the right indexing
     else await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);
   }
 });
+
+test('the team can get in: /admin goes to the staff area, and the footer has a Staff link', async ({ page, request }) => {
+  const res = await request.get('/admin', { maxRedirects: 0 });
+  expect(res.status()).toBe(301);
+  expect(res.headers()['location']).toBe('/staff');           // /staff then asks them to sign in (server page)
+  await page.goto('/');
+  await expect(page.locator('footer a', { hasText: 'Staff' })).toHaveAttribute('href', '/staff/login');
+});
