@@ -40,7 +40,7 @@ const fresh = byStage.new ?? 0;
 const link = (over: Record<string, string | number | null>) => {
   const u = new URLSearchParams();
   const v = { stage: stage === 'all' ? null : stage, q: q || null, page: null, ...over };
-  for (const [k, val] of Object.entries(v)) if (val !== null && val !== '' && !(k === 'page' && val === 1)) u.set(k, String(val));
+  for (const [k, val] of Object.entries(v)) if (val !== null && val !== '' && !(k === 'page' && String(val) === '1')) u.set(k, String(val));
   const s = u.toString();
   return '/staff' + (s ? '?' + s : '');
 };

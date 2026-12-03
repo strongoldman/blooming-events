@@ -10,6 +10,7 @@ Astro 7 + Tailwind 4 (Vercel adapter) · Neon Postgres + Drizzle · Better Auth 
 - `npm run build` — production build (must pass before any commit)
 - `npm run serve-build` — serve the build like Vercel (headers, compression) at http://localhost:4500
 - `npm test` — unit tests (Vitest) + browser tests (Playwright, phone and laptop, installed Chrome)
+- `npm run check` — TypeScript and Astro type check (must show 0 errors)
 
 ## Rules
 - Small changes, one at a time; explain the plan before big changes.

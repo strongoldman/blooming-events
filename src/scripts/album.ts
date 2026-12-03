@@ -4,7 +4,7 @@
 //  - "celebration" (Birthdays): the rose petals pop into confetti and balloons float up; the name
 //    forms from confetti; chapters change with a rising wave of balloons; balloons drift up the room,
 //    confetti falls, and the ending fires confetti cannons.
-import { drawPetal, drawConfetti, drawBalloon, fitCanvas, tween as baseTween, ease, wait, reducedMotion, lightMode, DPR, type Petal } from './particles';
+import { drawPetal, drawConfetti, drawBalloon, fitCanvas, tween as baseTween, ease, wait, reducedMotion, lightMode, type Petal } from './particles';
 import type { Collection } from '../data/home';
 
 const ARCH = `url("data:image/svg+xml;utf8,${encodeURIComponent(

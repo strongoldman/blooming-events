@@ -236,8 +236,9 @@ const early = bloom.slice(1);   // the whole bloom is fetched while the page is 
       await new Promise<void>((res) => {
         let i = 1;
         const timer = setInterval(() => {
-          if (ready[i] === undefined) return;                     // not here yet: hold this frame
-          draw(ready[i]); bloomProgress = i / (got.length - 1);
+          const frame = ready[i];
+          if (frame === undefined) return;                        // not here yet: hold this frame
+          draw(frame); bloomProgress = i / (got.length - 1);
           if (i > got.length * 0.3) release(Math.round((i > got.length * 0.75 ? 9 : 5) * countF()), true);   // petals lift off as it opens
           if (++i >= got.length) { clearInterval(timer); release(Math.round(45 * countF()), true); res(); }    // and burst out once open
         }, 1000 / cfg.fps);

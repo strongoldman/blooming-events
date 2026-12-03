@@ -10,6 +10,7 @@ design/media-source/
 *.MOV
 *.mov
 design/blender/renders/
+*.blend1
 design/preview/frames/
 
 # test output
