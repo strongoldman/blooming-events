@@ -1,0 +1,169 @@
+---
+// About Blooming Events. The owner gave a free hand with this page (3 Dec 2026). It is written as brand
+// storytelling from what she has told us in the approved client brief: her line, her three words
+// (creativity, coordination, excellence), the services, the Ugbor GRA studio, travel anywhere in Nigeria and
+// her rule that the personal touch always comes from a person. It makes no factual claims we cannot back:
+// no founder story, years, event counts, awards or client quotes (docs/about-questions.md has the questions).
+// Motion: only the site-wide .reveal fade, which is switched off for reduced motion.
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import { site } from '../data/site';
+import { collections, steps, services } from '../data/home';
+import headTable from '../assets/photos/event-head-table.jpg';
+import reception from '../assets/photos/event-reception-room.jpg';
+import rose from '../assets/rose.png';
+
+const call = site.phones.map((p) => ({ href: `tel:${p.tel}`, text: p.display }));
+const covers: Record<string, string> = {
+  weddings: '/media/weddings/the-wedding.jpg',
+  birthdays: '/media/birthdays/the-table.jpg',
+  tributes: '/media/tributes/tributes.jpg',
+};
+const values = [
+  { word: 'Creativity', text: 'Your colours, your culture, your story. Every room we style begins with you, never with a template.' },
+  { word: 'Coordination', text: 'Vendors confirmed, timings agreed and the day managed on the ground, so you and your guests can simply enjoy it.' },
+  { word: 'Excellence', text: 'The small details are the ones people remember: the place cards, the light, the flowers at just the right height.' },
+];
+---
+<Base title="About us · Blooming Events" description="Blooming Events is an event planning and styling studio in Ugbor, GRA, Benin City. Weddings, birthdays and tributes planned around your story, anywhere in Nigeria.">
+  <div class="about">
+    <!-- 1. Opening: words beside an arched photograph -->
+    <section class="bg-pearl px-5 pb-20 pt-32 md:px-8 md:pt-40" aria-labelledby="about-h">
+      <div class="mx-auto grid max-w-[1200px] items-center gap-12 md:grid-cols-[1.1fr_1fr] md:gap-16">
+        <div>
+          <p class="label text-muted">About us</p>
+          <h1 id="about-h" class="mt-4 text-[clamp(2.7rem,6.2vw,4.8rem)] leading-[1.02]">Turning moments <em class="text-garnet">into memories.</em></h1>
+          <p class="lead mt-7">Blooming Events is an event planning and styling studio in {site.address}. We design weddings, birthdays, tributes and celebrations that reflect who you are: your personality, your dreams and your story.</p>
+          <div class="mt-9 flex flex-wrap gap-3">
+            <a href="/#plan" data-plan class="btn-primary">Plan your event</a>
+            <a href="/our-work" class="btn-ghost">See our work</a>
+          </div>
+        </div>
+        <figure class="arch reveal">
+          <Image src={headTable} alt="A head table under a ceiling of crystals and flowers, styled by Blooming Events" widths={[420, 640, 900]} sizes="(min-width: 768px) 520px, 100vw" loading="eager" class="h-full w-full object-cover" style="object-position: 12% 35%" />
+        </figure>
+      </div>
+    </section>
+
+    <!-- 2. Her line, set large on charcoal -->
+    <section class="on-dark bg-charcoal px-5 py-24 text-pearl md:px-8 md:py-32" aria-label="Our promise">
+      <figure class="reveal mx-auto max-w-[980px] text-center">
+        <span class="quote-mark" aria-hidden="true">“</span>
+        <blockquote class="font-serif text-[clamp(2rem,4.6vw,3.6rem)] font-medium leading-[1.12]">We curate exquisite events where <em class="text-petal">elegance meets artistry.</em></blockquote>
+        <figcaption class="label mt-8 text-mist">Blooming Events</figcaption>
+      </figure>
+    </section>
+
+    <!-- 3. Why "Blooming" -->
+    <section class="bg-pearl px-5 py-24 md:px-8 md:py-28" aria-labelledby="why-h">
+      <div class="mx-auto grid max-w-[1100px] items-center gap-10 md:grid-cols-[minmax(0,320px)_1fr] md:gap-16">
+        <Image src={rose} alt="" widths={[260, 320, 520]} sizes="(min-width: 768px) 320px, 260px" class="reveal mx-auto w-[260px] md:w-[320px]" />
+        <div class="reveal">
+          <p class="label text-muted">The name</p>
+          <h2 id="why-h" class="mt-4 text-[clamp(2.2rem,4.8vw,3.4rem)] leading-[1.08]">Why <em class="text-garnet">Blooming</em></h2>
+          <p class="mt-6">A flower does not open all at once. It unfolds slowly, petal by petal, until on its day it is in full bloom.</p>
+          <p class="mt-4">That is how we plan. Every event begins with a conversation about you: the people you love, the colours you dream in, the feeling you want your guests to carry home. From there it grows, detail by detail, until the day arrives and everything opens at once.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Three words from her own description of the brand -->
+    <section class="bg-linen px-5 py-24 md:px-8 md:py-28" aria-labelledby="values-h">
+      <div class="mx-auto max-w-[1200px]">
+        <p class="label text-muted">What we bring</p>
+        <h2 id="values-h" class="mt-4 max-w-[24ch] text-[clamp(2.2rem,4.8vw,3.4rem)] leading-[1.08]">Three words we <em class="text-garnet">plan by.</em></h2>
+        <ol class="mt-14 grid gap-6 md:grid-cols-3">
+          {values.map((v, i) => (
+            <li class="value reveal" style={`transition-delay:${i * 120}ms`}>
+              <span class="num" aria-hidden="true">0{i + 1}</span>
+              <h3 class="mt-6 text-[2rem] font-medium">{v.word}</h3>
+              <p class="mt-3 text-muted">{v.text}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    <!-- 5. A person, always -->
+    <section class="bg-pearl px-5 py-24 md:px-8 md:py-28" aria-labelledby="person-h">
+      <div class="mx-auto grid max-w-[1200px] items-center gap-12 md:grid-cols-[1fr_1.1fr] md:gap-16">
+        <figure class="arch arch-wide reveal order-last md:order-first">
+          <Image src={reception} alt="A reception room styled with candelabras, white florals and teal draping" widths={[420, 640, 900]} sizes="(min-width: 768px) 520px, 100vw" class="h-full w-full object-cover" style="object-position: 42% 50%" />
+        </figure>
+        <div class="reveal">
+          <p class="label text-muted">Our one rule</p>
+          <h2 id="person-h" class="mt-4 text-[clamp(2.2rem,4.8vw,3.4rem)] leading-[1.08]">A person, <em class="text-garnet">always.</em></h2>
+          <p class="mt-6">Event planning is about people: emotions, relationships, expectations, and the quiet details that make a day feel like yours. Technology can help us stay organised, but it will never take the place of the human connection.</p>
+          <p class="mt-4">So the empathy, creativity, intuition and personal touch always come from a person on our team. When you message us or send a request, a real person reads it, and a real person replies.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. The albums -->
+    <section class="bg-pearl px-5 pb-24 md:px-8 md:pb-28" aria-labelledby="albums-h">
+      <div class="mx-auto max-w-[1200px] border-t border-linen pt-24">
+        <div class="flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <p class="label text-muted">Our work</p>
+            <h2 id="albums-h" class="mt-4 text-[clamp(2.2rem,4.8vw,3.4rem)] leading-[1.08]">Moments we have <em class="text-garnet">brought to life.</em></h2>
+          </div>
+          <a href="/our-work" class="link-line pb-1 text-[.95rem]">Open the rose</a>
+        </div>
+        <ul class="mt-12 grid gap-6 sm:grid-cols-3">
+          {collections.map((c, i) => (
+            <li class="reveal" style={`transition-delay:${i * 120}ms`}>
+              <a href={`/our-work/${c.slug}`} class="album group block">
+                <span class="arch album-arch block"><img src={covers[c.slug]} alt="" width="540" height="960" loading="lazy" decoding="async" class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" /></span>
+                <span class="mt-5 block font-serif text-[1.9rem] font-medium leading-tight">{c.name}</span>
+                <span class="mt-1 block text-muted">{c.line}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <!-- 7. What we plan and how -->
+    <section class="bg-linen px-5 py-24 md:px-8 md:py-28" aria-labelledby="what-we-plan-h">
+      <div class="mx-auto grid max-w-[1200px] gap-16 md:grid-cols-2">
+        <div>
+          <p class="label text-muted">What we plan</p>
+          <h2 id="what-we-plan-h" class="mt-4 text-[clamp(2.2rem,4.8vw,3.2rem)] leading-[1.08]">The whole event, or <em class="text-garnet">the parts you need.</em></h2>
+          <ul class="svc-list mt-10">
+            {services.map((s) => <li><span class="font-serif text-[1.45rem]">{s.name}</span><span class="block text-muted">{s.text}</span></li>)}
+          </ul>
+        </div>
+        <div>
+          <p class="label text-muted">How we work</p>
+          <ol class="steps mt-6">
+            {steps.map((s, i) => (
+              <li>
+                <span class="step-n" aria-hidden="true">{i + 1}</span>
+                <div><h3 class="text-[1.7rem] font-medium">{s.name}</h3><p class="mt-1 text-muted">{s.text}</p></div>
+              </li>
+            ))}
+          </ol>
+          <p class="mt-10 text-muted">Every event is different, so we quote each one personally after we have talked about yours. A 30% deposit secures your date, and the balance can be paid in instalments, agreed with our team directly.</p>
+          <p class="mt-4 text-muted">Our studio is in Ugbor, GRA, Benin City, and we plan and style events anywhere in Nigeria. Call us during the day on {call.map((t, i) => <>{i > 0 && ' or '}<a class="underline decoration-champagne underline-offset-4 hover:decoration-garnet" href={t.href}>{t.text}</a></>)}, or chat with us on <a class="underline decoration-champagne underline-offset-4 hover:decoration-garnet" href={site.whatsapp} rel="noopener">WhatsApp</a>.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .about .lead { font-size: 1.14rem; color: var(--color-charcoal); max-width: 52ch; }
+  /* Arched frames, like the windows in her venues */
+  .arch { overflow: hidden; border-radius: 999px 999px 1.25rem 1.25rem; aspect-ratio: 4 / 5; background: var(--color-linen); }
+  .arch-wide { aspect-ratio: 5 / 5.4; }
+  .album-arch { aspect-ratio: 3 / 4.2; }
+  .quote-mark { display: block; font-family: var(--font-serif, serif); font-size: clamp(5rem, 10vw, 8rem); line-height: .6; color: var(--color-petal); }
+  .value { border-top: 1px solid var(--color-champagne); padding-top: 1.6rem; }
+  .value .num { font-family: var(--font-serif, serif); font-size: 1.1rem; letter-spacing: .1em; color: var(--color-garnet); }
+  .svc-list li { padding: 1.1rem 0; border-top: 1px solid rgb(38 39 44 / .12); }
+  .svc-list li:last-child { border-bottom: 1px solid rgb(38 39 44 / .12); }
+  .steps li { display: grid; grid-template-columns: 2.6rem 1fr; gap: 1rem; padding: 1.1rem 0; }
+  .step-n { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border: 1px solid var(--color-garnet); border-radius: 999px; color: var(--color-garnet); font-family: var(--font-serif, serif); font-size: 1.15rem; }
+  .album:focus-visible { outline: 2px solid var(--color-garnet); outline-offset: 6px; border-radius: 1rem; }
+  @media (prefers-reduced-motion: reduce) { .album img { transition: none; transform: none !important; } }
+</style>

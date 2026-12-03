@@ -11,6 +11,7 @@ const pages = [
   { path: '/', priority: '1.0' },
   { path: '/our-work', priority: '0.8' },
   ...collections.map((c) => ({ path: `/our-work/${c.slug}`, priority: '0.7' })),
+  { path: '/about', priority: '0.6' },
   { path: '/privacy', priority: '0.2' },
 ];
 

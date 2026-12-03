@@ -3,6 +3,8 @@
 Send these to her (WhatsApp voice notes are fine; we'll write it up). Her own words are better than polished ones.
 Skip anything she'd rather keep private. Nothing goes on the page unless she has said it and approved it.
 
+**3 Dec 2026:** she gave a free hand with the About page, so /about now exists, written only from what she had already told us (no name, years, counts or client quotes). Her answers below would still make it richer, especially 1, 2, 12 and 16.
+
 ## Her story
 1. What is your name, and how would you like it written on the website (full name, first name, or a title like "Lead planner")?
 2. When and how did Blooming Events start? Was there a first event that made you decide to do this properly?

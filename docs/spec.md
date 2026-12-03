@@ -39,8 +39,8 @@ Event planning and styling fees, quoted individually; 30% deposit secures the da
 - Mobile Lighthouse performance, accessibility and SEO are 90+
 
 ## 7. Sitemap
-Public (built, 3 Dec 2026): / (home: services, how we work, FAQ, contact; Plan your event popup) · /our-work (the rose) · /our-work/weddings · /our-work/birthdays · /our-work/tributes · /privacy · 404 (any unknown address)
-Later: /about (waiting for the owner's answers in docs/about-questions.md)
+Public (built, 3 Dec 2026): / (home: services, how we work, FAQ, contact; Plan your event popup) · /our-work (the rose) · /our-work/weddings · /our-work/birthdays · /our-work/tributes · /about · /privacy · 404 (any unknown address)
+/about: written 3 Dec 2026 from what the owner has already told us (she gave a free hand); her answers in docs/about-questions.md can still enrich it
 Staff (login, noindex, never in sitemap.xml): /staff/login · /staff/forgot-password · /staff/reset-password · /staff (enquiries) · /staff/enquiries/[ref] · /staff/account · /staff/join (invite link) · /admin (the team, admin only)
 Dropped: /services, /faq, /contact (now sections of the home page), /book (best time to call instead), /staff/bookings, /staff/answers (with AI drafts, later)
 For search engines: /sitemap.xml and /robots.txt are generated from the page data and `site` in astro.config.mjs
