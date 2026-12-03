@@ -1,8 +1,9 @@
 ---
 // Full-screen pages (the album theatre): same head as Base, no header or footer.
 import '../styles/global.css';
-interface Props { title: string; description: string; themeColor?: string }
-const { title, description, themeColor = '#1C050B' } = Astro.props;
+import ShareTags from '../components/ShareTags.astro';
+interface Props { title: string; description: string; themeColor?: string; image?: string; imageAlt?: string }
+const { title, description, themeColor = '#1C050B', image, imageAlt } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
 <!doctype html>
@@ -14,8 +15,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <meta name="theme-color" content={themeColor} />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
+    <ShareTags title={title} description={description} image={image} imageAlt={imageAlt} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>
   <body class="bare">

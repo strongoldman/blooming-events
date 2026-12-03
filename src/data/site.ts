@@ -10,9 +10,8 @@ export const site = {
   whatsapp:
     'https://wa.me/2347015199071?text=' +
     encodeURIComponent('Hello Blooming Events, I would like to plan an event.'),
-  // Handles still needed from the client
-  instagram: '',
-  tiktok: '',
+  // Her Instagram and TikTok links are kept out of the code (private for now):
+  // they come from INSTAGRAM_URL and TIKTOK_URL in .env / Vercel, see src/lib/socials.ts.
   // Menu. "plan: true" opens the Plan your event popup (the link still works without JavaScript).
   // About comes back once her story and photos arrive (questions in docs/about-questions.md).
   nav: [

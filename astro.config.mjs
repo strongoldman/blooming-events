@@ -30,6 +30,9 @@ export default defineConfig({
       // Staff sign-in (Better Auth). BETTER_AUTH_URL is the site's own address (the same as the public site address)
       BETTER_AUTH_SECRET: envField.string({ context: 'server', access: 'secret', optional: true }),
       BETTER_AUTH_URL: envField.string({ context: 'server', access: 'secret', optional: true }),
+      // Her social pages, kept out of git. Read at build time; the footer shows only the ones set.
+      INSTAGRAM_URL: envField.string({ context: 'server', access: 'public', optional: true }),
+      TIKTOK_URL: envField.string({ context: 'server', access: 'public', optional: true }),
     },
   },
 });
