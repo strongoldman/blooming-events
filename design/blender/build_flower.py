@@ -72,7 +72,20 @@ def petal_point(u, v, L, W, cup, curl, bend, ruffle, roll=0.0, shrink=1.0):
     return Vector((x, y, z)) * shrink
 
 
-def make_petal(name, L, W, open_kw, bud_kw, res=(22, 30)):
+def bud_point(u, v, L, W, wrap, shrink=1.0, **_):
+    """Bud pose, in the petal's local frame with the petal standing upright (tilt 90): the flat petal is
+    wrapped round the flower's axis on a cylinder of radius R (local +Z points at the axis, which is r0
+    away). Each petal of a ring gets a slightly bigger R, so they lie one inside the next like a real bud
+    instead of cutting through each other. The bud swells a little, then closes towards the top."""
+    flat = petal_point(u, v, L, W, cup=0.0, curl=0.0, bend=0.0, ruffle=0.0, shrink=shrink)
+    s, y = flat.x, flat.y
+    t = max(0.0, (v - 0.75) / 0.25)
+    rho = wrap["R"] * (1 + 0.2 * math.sin(math.pi * v) - 0.5 * v ** 2.2) + wrap.get("flare", 0.0) * t * t
+    a = s / rho
+    return Vector((rho * math.sin(a), y, wrap["r0"] - rho * math.cos(a)))
+
+
+def make_petal(name, L, W, open_kw, bud_kw, res=(22, 30), wrap=None):
     nu, nv = res
     me = bpy.data.meshes.new(name)
     bm = bmesh.new()
@@ -101,7 +114,7 @@ def make_petal(name, L, W, open_kw, bud_kw, res=(22, 30)):
         v = j / nv
         for i in range(nu + 1):
             u = -1 + 2 * i / nu
-            bud.data[k].co = petal_point(u, v, L, W, **bud_kw)
+            bud.data[k].co = bud_point(u, v, L, W, wrap, **bud_kw) if wrap else petal_point(u, v, L, W, **bud_kw)
             k += 1
     for poly in me.polygons:
         poly.use_smooth = True
@@ -132,10 +145,11 @@ def petal_material():
     # 1. base -> tip gradient
     ramp = N("ShaderNodeValToRGB")
     r = ramp.color_ramp
-    r.elements[0].position, r.elements[0].color = 0.0, srgb_to_lin("#2A0207")
-    r.elements[1].position, r.elements[1].color = 1.0, srgb_to_lin("#BE1A33")
-    e = r.elements.new(0.2); e.color = srgb_to_lin("#560411")
-    e = r.elements.new(0.55); e.color = srgb_to_lin("#920A21")
+    # deep crimson, near-black at the base (3 Dec 2026: was brighter cherry red, which read as plastic)
+    r.elements[0].position, r.elements[0].color = 0.0, srgb_to_lin("#140003")
+    r.elements[1].position, r.elements[1].color = 1.0, srgb_to_lin("#8E0F24")
+    e = r.elements.new(0.25); e.color = srgb_to_lin("#3A020B")
+    e = r.elements.new(0.6); e.color = srgb_to_lin("#6A0716")
     links(sep.outputs["Y"], ramp.inputs["Fac"])
 
     # 2. soft blotchy colour variation (object-space so each petal differs)
@@ -183,19 +197,19 @@ def petal_material():
     links(bump.outputs["Normal"], bsdf.inputs["Normal"])
 
     bsdf.inputs["Roughness"].default_value = 0.58
-    bsdf.inputs["Subsurface Weight"].default_value = 0.2
+    bsdf.inputs["Subsurface Weight"].default_value = 0.08
     bsdf.inputs["Subsurface Radius"].default_value = (1.0, 0.1, 0.08)
     bsdf.inputs["Subsurface Scale"].default_value = 0.01
-    bsdf.inputs["Sheen Weight"].default_value = 0.14
+    bsdf.inputs["Sheen Weight"].default_value = 0.08
     bsdf.inputs["Sheen Roughness"].default_value = 0.3
-    bsdf.inputs["Sheen Tint"].default_value = srgb_to_lin("#D9475E")
+    bsdf.inputs["Sheen Tint"].default_value = srgb_to_lin("#7A1022")
     bsdf.inputs["Specular IOR Level"].default_value = 0.3
 
     # 5. a little light passes through thin petals (backlit glow)
     trans = N("ShaderNodeBsdfTranslucent")
     trans.inputs["Color"].default_value = srgb_to_lin("#C0182F")
     links(edge.outputs["Result"], trans.inputs["Color"])
-    mixs = N("ShaderNodeMixShader"); mixs.inputs["Fac"].default_value = 0.2
+    mixs = N("ShaderNodeMixShader"); mixs.inputs["Fac"].default_value = 0.08
     links(bsdf.outputs["BSDF"], mixs.inputs[1]); links(trans.outputs["BSDF"], mixs.inputs[2])
     links(mixs.outputs["Shader"], out.inputs["Surface"])
     return m
@@ -214,19 +228,19 @@ def gold_material():
 # ---------------------------------------------------------------- flower
 RINGS = [
     # name, count, offset deg, length, width, root radius, open tilt, bud tilt, start, end frames
-    dict(name="Outer", n=8, off=0, L=1.0, W=0.52, r0=0.10, open=10, bud=76, f0=1, f1=40,
+    dict(name="Outer", n=8, off=0, L=1.0, W=0.52, r0=0.10, open=10, bud=90, bR=0.17, f0=1, f1=40,
          open_kw=dict(cup=0.5, curl=0.22, bend=0.10, ruffle=0.012, roll=0.9),
          bud_kw=dict(cup=0.55, curl=-0.05, bend=0.42, ruffle=0.0, shrink=0.46)),
-    dict(name="Second", n=7, off=17, L=0.86, W=0.55, r0=0.095, open=26, bud=78, f0=6, f1=44,
+    dict(name="Second", n=7, off=17, L=0.86, W=0.55, r0=0.095, open=26, bud=90, bR=0.135, f0=6, f1=44,
          open_kw=dict(cup=0.6, curl=0.18, bend=0.11, ruffle=0.011, roll=0.7),
          bud_kw=dict(cup=0.6, curl=-0.05, bend=0.42, ruffle=0.0, shrink=0.48)),
-    dict(name="Middle", n=6, off=30, L=0.8, W=0.5, r0=0.085, open=38, bud=80, f0=10, f1=48,
+    dict(name="Middle", n=6, off=30, L=0.8, W=0.5, r0=0.085, open=38, bud=90, bR=0.1, f0=10, f1=48,
          open_kw=dict(cup=0.7, curl=0.16, bend=0.12, ruffle=0.01),
          bud_kw=dict(cup=0.7, curl=-0.04, bend=0.4, ruffle=0.0, shrink=0.52)),
-    dict(name="Inner", n=5, off=12, L=0.6, W=0.4, r0=0.065, open=58, bud=82, f0=18, f1=54,
+    dict(name="Inner", n=5, off=12, L=0.6, W=0.4, r0=0.065, open=58, bud=90, bR=0.068, f0=18, f1=54,
          open_kw=dict(cup=0.95, curl=0.1, bend=0.14, ruffle=0.008),
          bud_kw=dict(cup=0.8, curl=-0.03, bend=0.38, ruffle=0.0, shrink=0.58)),
-    dict(name="Core", n=5, off=45, L=0.36, W=0.3, r0=0.05, open=66, bud=84, f0=24, f1=58,
+    dict(name="Core", n=5, off=45, L=0.36, W=0.3, r0=0.05, open=66, bud=90, bR=0.04, f0=24, f1=58,
          open_kw=dict(cup=1.3, curl=0.02, bend=0.1, ruffle=0.0),
          bud_kw=dict(cup=0.9, curl=0.0, bend=0.35, ruffle=0.0, shrink=0.65)),
 ]
@@ -245,7 +259,10 @@ def build():
             Lk = ring["L"] * rnd.uniform(0.92, 1.06)
             Wk = ring["W"] * rnd.uniform(0.9, 1.08)
             okw = {kk: vv * rnd.uniform(0.85, 1.15) for kk, vv in ring["open_kw"].items()}
-            ob = make_petal(f"Petal_{ring['name']}_{label}", Lk, Wk, okw, ring["bud_kw"])
+            # spiral: each petal of the ring sits a little further out than the one before it
+            wrap = dict(R=ring["bR"] + k * (0.004 if ring["name"] == "Core" else 0.005), r0=ring["r0"],
+                        flare=0.035 if ring["name"] in ("Outer", "Second") else 0.0)
+            ob = make_petal(f"Petal_{ring['name']}_{label}", Lk, Wk, okw, ring["bud_kw"], wrap=wrap)
             col.objects.link(ob)
             ob.data.materials.append(pm)
             ob.parent = root
@@ -253,8 +270,10 @@ def build():
             ob.location = (-math.sin(ang) * ring["r0"], math.cos(ang) * ring["r0"], 0)
             # keyframes: tilt (bud upright -> open), Bud shape key (1 -> 0)
             jitter = (k % 3) * 1.5
+            lean, turn = rnd.uniform(-4, 4), rnd.uniform(-3, 3)          # a little irregular once open; exact in the bud so it nests
             for f, tilt, bud in ((1, ring["bud"], 1.0), (ring["f0"], ring["bud"], 1.0), (ring["f1"], ring["open"] + jitter, 0.0)):
-                ob.rotation_euler = (math.radians(tilt), math.radians(rnd.uniform(-4, 4)), ang + math.radians(rnd.uniform(-3, 3)))
+                o = 1.0 - bud
+                ob.rotation_euler = (math.radians(tilt), math.radians(lean * o), ang + math.radians(turn * o))
                 ob.keyframe_insert("rotation_euler", frame=f)
                 ob.data.shape_keys.key_blocks["Bud"].value = bud
                 ob.data.shape_keys.key_blocks["Bud"].keyframe_insert("value", frame=f)
@@ -325,7 +344,7 @@ def stage(root):
     sc.render.resolution_x = sc.render.resolution_y = 1000
     try:
         sc.view_settings.view_transform = "AgX"
-        sc.view_settings.look = "AgX - Punchy"
+        sc.view_settings.look = "AgX - Medium High Contrast"
     except TypeError:
         pass
     # world: soft warm ambience
@@ -334,7 +353,7 @@ def stage(root):
     w.use_nodes = True
     bg = next(n for n in w.node_tree.nodes if n.type == "BACKGROUND")
     bg.inputs["Color"].default_value = srgb_to_lin("#EFE8E1")
-    bg.inputs["Strength"].default_value = 0.6
+    bg.inputs["Strength"].default_value = 0.2   # little ambient, so the folds stay deep
     # lights
     for n in ("Key", "Rim", "Fill", "Light"):
         o = bpy.data.objects.get(n)
@@ -350,9 +369,9 @@ def stage(root):
         t = o.constraints.new("TRACK_TO")
         t.target = root
         return o
-    area("Key", (-2.2, -2.4, 3.2), 300, 1.6, (1.0, 0.95, 0.9))
+    area("Key", (-2.2, -2.4, 3.2), 420, 1.6, (1.0, 0.95, 0.9))
     area("Rim", (1.6, 2.4, 0.9), 480, 1.6, (1.0, 0.86, 0.86))
-    area("Fill", (2.8, -1.6, 1.2), 70, 3.0, (0.95, 0.95, 1.0))
+    area("Fill", (2.8, -1.6, 1.2), 35, 3.0, (0.95, 0.95, 1.0))
     # camera: three-quarter from the front, looking down into the bloom
     cam = bpy.data.objects.get("Camera")
     cam.location = (0, -1.45, 3.75)  # looking down so all three zones are a fair size

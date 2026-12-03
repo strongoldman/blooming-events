@@ -70,14 +70,17 @@ const layers = [
       </div>
     </div>
 
-    <div class="arch" data-arch aria-hidden="true">
+    <!-- "later": the photos wait (no box, so no download) until the hero rose has opened or this section is near,
+         so on a slow connection they do not take bandwidth from the rose -->
+    <div class="arch later" data-arch aria-hidden="true">
       {services.map((s, i) => (
         <Image src={photoOf(s.photo)} alt="" widths={[480, 720, 960]} sizes="(max-width: 800px) 62vw, 32vw" quality={80}
-          loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : 'auto'} decoding="async"
+          loading="lazy" decoding="async"
           class={i === 0 ? 'on first' : ''} style={`object-position:${(s as { pos?: string }).pos ?? '50% 50%'}`} />
       ))}
       <span class="glint" data-glint></span>
     </div>
+    <noscript><style>.arch.later img.first { display: block !important; }</style></noscript>
   </div>
 
   <ol class="sr-only">
@@ -112,6 +115,7 @@ const layers = [
   .arch :global(img.prev) { clip-path: circle(80% at 50% 60%); transform: scale(1); z-index: 1; }
   .arch :global(img.on) { clip-path: circle(80% at 50% 60%); transform: scale(1); z-index: 2; transition: clip-path .38s var(--ease-bloom), transform 3.4s linear; }
   .arch :global(img.first) { transition: none; }
+  .arch.later :global(img) { display: none; }
   /* the rose: stem at true proportions (no stretching), head opens with --o from 0 (bud) to 1 (open) */
   .rose { --h: 58vh; position: absolute; left: clamp(16px, 3.6vw, 56px); top: 22vh; height: var(--h); width: calc(var(--h) * 30 / 400); }
   .stem { height: 100%; width: 100%; overflow: visible; display: block; }
@@ -200,7 +204,14 @@ const layers = [
     const DURS = SERVICES.map((s) => Math.min(3800, Math.max(2800, 1400 + `${s.name} ${s.text}`.split(/\s+/).length * 95)));
 
     // photos are decoded before the section is reached, so no switch waits on the browser
-    new IntersectionObserver(([e], o) => { if (e.isIntersecting) { imgs.forEach((im) => { im.loading = 'eager'; im.decode().catch(() => {}); }); o.disconnect(); } }, { rootMargin: '600px 0px' }).observe(root);
+    let fetched = false;
+    const fetchPhotos = () => { if (fetched) return; fetched = true; arch.classList.remove('later'); imgs.forEach((im) => { im.loading = 'eager'; im.decode().catch(() => {}); }); };
+    // on a phone this section starts just below the hero, so "near" is not enough: wait for the hero rose
+    // to finish opening, or for the visitor to scroll, or for the section to be in view already
+    addEventListener('rose:open', fetchPhotos, { once: true });
+    addEventListener('scroll', fetchPhotos, { once: true, passive: true });
+    new IntersectionObserver(([e], o) => { if (e.isIntersecting) { fetchPhotos(); o.disconnect(); } }).observe(root);
+    setTimeout(fetchPhotos, 12000);                                          // whatever happens, not later than this
 
     // ---------------- showing a service
     let cur = 0;

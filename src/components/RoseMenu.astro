@@ -3,6 +3,7 @@
 // On arrival it blooms from a bud (Blender frames in /public/rose), then keeps breathing in a
 // seamless loop while petals lift off and float out to the left and the right on a breeze. Tapping an album floods the
 // screen with petals before the album page continues the transition.
+import { statSync } from 'node:fs';
 import { collections } from '../data/home';
 
 const span = 360 / collections.length;
@@ -19,7 +20,15 @@ for (let f = BLOOM_START; f <= BLOOM_END; f += STEP) bloom.push(`bloom_${String(
 bloom.push(`bloom_${String(BLOOM_END).padStart(3, '0')}`);
 const loop: string[] = [];
 for (let f = BLOOM_END; f < LOOP_END; f += STEP) loop.push(`loop_${String(f).padStart(3, '0')}`);
-const frames = JSON.stringify({ bloom, loop, fps: 24 / STEP });
+// Which frame set: phones and ordinary (1x) laptop screens get md (860px), sharp screens wider than a phone lg (1100px).
+// The same rule is used by the bud picture, the early downloads below and the player, so no frame is fetched twice.
+const MD = ['(max-width: 640px)', '(max-resolution: 1.29dppx)'];
+const LG = '(min-width: 641px) and (min-resolution: 1.3dppx)';
+const both = (pre: string, list: string[]) => list.map((m) => `${pre} and ${m}`).join(', ');
+// the bloom's total weight per set, so the player can tell from the first frames how long the rest will take
+const weight = (set: string) => bloom.reduce((t, n) => t + statSync(`public/rose/${set}/${n}.webp`).size, 0);
+const frames = JSON.stringify({ bloom, loop, fps: 24 / STEP, md: MD.join(', '), bytes: { md: weight('md'), lg: weight('lg') } });
+const early = bloom.slice(1);   // the whole bloom is fetched while the page is still arriving (the bud first), not after the script runs
 ---
 <div class="rose-menu" data-rose-menu data-frames={frames}>
   <canvas class="air" data-air aria-hidden="true"></canvas>
@@ -27,11 +36,13 @@ const frames = JSON.stringify({ bloom, loop, fps: 24 / STEP });
     <div class="glow" data-glow aria-hidden="true"></div>
     <!-- the bud shows instantly; the canvas takes over to play the bloom. Reduced motion: the open rose, still. -->
     <picture class="rose-still" data-still>
-      <source media="(prefers-reduced-motion: reduce) and (max-width: 640px)" srcset={`/rose/md/${bloom[bloom.length - 1]}.webp`} />
+      <source media={both('(prefers-reduced-motion: reduce)', MD)} srcset={`/rose/md/${bloom[bloom.length - 1]}.webp`} />
       <source media="(prefers-reduced-motion: reduce)" srcset={`/rose/lg/${bloom[bloom.length - 1]}.webp`} />
-      <source media="(max-width: 640px)" srcset={`/rose/md/${bloom[0]}.webp`} />
+      <source media={MD.join(', ')} srcset={`/rose/md/${bloom[0]}.webp`} />
       <img src={`/rose/lg/${bloom[0]}.webp`} alt="A red rose blooming" width="900" height="900" fetchpriority="high" decoding="async" />
     </picture>
+    {early.map((n) => <link rel="preload" as="image" href={`/rose/md/${n}.webp`} media={both('(prefers-reduced-motion: no-preference)', MD)} />)}
+    {early.map((n) => <link rel="preload" as="image" href={`/rose/lg/${n}.webp`} media={`(prefers-reduced-motion: no-preference) and ${LG}`} />)}
     <canvas class="rose-canvas" data-rose aria-hidden="true"></canvas>
     <svg class="zones" viewBox="0 0 400 400">
       {zones.map((z, i) => (
@@ -185,13 +196,11 @@ const frames = JSON.stringify({ bloom, loop, fps: 24 / STEP });
     };
 
     // ------------------------------------------------ the bloom on arrival, then breathing forever
-    const cfg = JSON.parse(menu.dataset.frames!) as { bloom: string[]; loop: string[]; fps: number };
-    // Sharpness: draw at the screen's real pixel density (up to 3x on phones) from the 720px or 1100px set.
+    const cfg = JSON.parse(menu.dataset.frames!) as { bloom: string[]; loop: string[]; fps: number; md: string; bytes: Record<string, number> };
+    // Sharpness: draw at the screen's real pixel density (up to 3x on phones). The set follows the same media
+    // rule as the bud picture and the early downloads in the markup, so those are reused, not fetched again.
     const PX = Math.min(typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, 3);
-    // Slow connection or data saver: the 720px set (still sharp, about half the weight).
-    const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-    const slowNet = !!conn && (conn.saveData === true || /(^|-)2g|3g/.test(conn.effectiveType ?? ''));
-    const set = !slowNet && box.clientWidth * PX > 760 ? 'lg' : 'md';
+    const set = matchMedia(cfg.md).matches ? 'md' : 'lg';
     // decode() unpacks each picture in the background, so drawing it later costs almost nothing
     // (drawing a picture that is not unpacked yet blocks taps and scrolling on cheap phones).
     const load = (name: string, urgent = false) => new Promise<HTMLImageElement | null>((res) => {
@@ -209,12 +218,19 @@ const frames = JSON.stringify({ bloom, loop, fps: 24 / STEP });
       const got = cfg.bloom.map((n, i) => load(n, i < 8).then((im) => { ready[i] = im; return im; }));
       const head = Math.min(6, got.length), t0 = performance.now();
       await Promise.all(got.slice(0, head));
-      // From how fast the first frames came, estimate the rest; if they would arrive later than the bloom
-      // needs them, wait that long first (at most 4 s) so it opens in one smooth go instead of stuttering.
-      const perFrame = (performance.now() - t0) / head, playMs = (got.length * 1000) / cfg.fps;
-      const lagMs = Math.min(4000, (got.length - head) * perFrame - playMs);
+      // From how fast the first frames came (bytes per second), estimate how long the rest will take; if
+      // they would arrive later than the bloom needs them, wait that long first (at most 5 s) so it opens in
+      // one smooth go instead of stuttering. Bytes, not frame counts: the bud frames are much lighter than
+      // the open ones, and some were already fetched early by the page.
+      const playMs = (got.length * 1000) / cfg.fps;
+      const seen = performance.getEntriesByType('resource').filter((e) => cfg.bloom.slice(0, head).some((n) => e.name.endsWith(`/rose/${set}/${n}.webp`))) as PerformanceResourceTiming[];
+      const got0 = seen.reduce((t, e) => t + (e.encodedBodySize || 0), 0);
+      const span = seen.length ? Math.max(...seen.map((e) => e.responseEnd)) - Math.min(...seen.map((e) => e.startTime)) : performance.now() - t0;
+      const rate = got0 > 0 && span > 0 ? got0 / span : 0;                     // bytes per ms
+      const restMs = rate ? (cfg.bytes[set] - got0) / rate : ((got.length - head) * (performance.now() - t0)) / head;
+      const lagMs = Math.min(5000, restMs - playMs);
       if (lagMs > 0) await Promise.race([Promise.all(got), new Promise((r) => setTimeout(r, lagMs))]);
-      if (!ready[0]) { glow.classList.add('on'); tour(400); return; }   // frames missing: keep the still bud/rose
+      if (!ready[0]) { glow.classList.add('on'); tour(400); dispatchEvent(new Event('rose:open')); return; }   // frames missing: keep the still bud/rose
       draw(ready[0]); box.classList.add('playing');
       glow.classList.add('on');
       await new Promise<void>((res) => {
@@ -226,6 +242,7 @@ const frames = JSON.stringify({ bloom, loop, fps: 24 / STEP });
           if (++i >= got.length) { clearInterval(timer); release(Math.round(45 * countF()), true); res(); }    // and burst out once open
         }, 1000 / cfg.fps);
       });
+      dispatchEvent(new Event('rose:open'));                      // photos further down may load now
       tour(500);                                                  // then show the rose is a menu
       const lp = await Promise.all(cfg.loop.map((n) => load(n))); // the breathing loop loads after the bloom
       let j = 0;
@@ -235,7 +252,7 @@ const frames = JSON.stringify({ bloom, loop, fps: 24 / STEP });
       }, 1000 / cfg.fps);
     }
 
-    if (reduce) { glow.classList.add('on'); tour(800); }
+    if (reduce) { glow.classList.add('on'); tour(800); dispatchEvent(new Event('rose:open')); }
     else {
       let rz = 0;
       addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { size(); fitRose(); }); });
